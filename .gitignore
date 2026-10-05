@@ -15,4 +15,4 @@ build/
 .DS_Store
 
 # Question Bank runtime cache (temporary by design)
-data/question_bank/cache/
+src/interview_practice/backend/features/question_bank/cache/

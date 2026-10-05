@@ -15,11 +15,11 @@ Theme: light only (decided 2026-10-05).
 
 | What | File |
 |---|---|
-| Tokens (colours, type, radius, spacing): the single source of truth | `src/interview_practice/ui/design_system/tokens.py` |
+| Tokens (colours, type, radius, spacing): the single source of truth | `src/interview_practice/frontend/design_system/tokens.py` |
 | Streamlit's built-in theme (mirrors the tokens, checked by tests) | `.streamlit/config.toml` |
-| Custom CSS (uses `--ds-*` variables generated from the tokens) | `src/interview_practice/ui/design_system/styles.css` |
-| Components | `src/interview_practice/ui/design_system/components.py` |
-| Live preview of every component | `uv run streamlit run app.py` → "Design system" page |
+| Custom CSS (uses `--ds-*` variables generated from the tokens) | `src/interview_practice/frontend/design_system/styles.css` |
+| Components | `src/interview_practice/frontend/design_system/components.py` |
+| Live preview of every component | `uv run streamlit run src/interview_practice/frontend/app.py` → "Design system" page |
 
 ## Tokens
 
@@ -37,7 +37,7 @@ Theme: light only (decided 2026-10-05).
 
 ## Components
 
-Import them with `from interview_practice.ui import design_system as ds`.
+Import them with `from interview_practice.frontend import design_system as ds`.
 
 | Component | Call | Notes |
 |---|---|---|

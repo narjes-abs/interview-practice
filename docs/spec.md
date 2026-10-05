@@ -99,8 +99,8 @@ Rules:
 
 ## 6. Question Bank
 
-- Seed Questions are JSON files in `data/question_bank/seed/` (44 Questions to start). They are committed, reviewed and read-only. They were written from LLM knowledge, without web search (see `docs/research/web-search-options.md`).
-- Questions generated during Interviews are added to `data/question_bank/cache/generated.json`. That file is git-ignored and may be lost when the host restarts. This is accepted for now.
+- Seed Questions are JSON files in `backend/features/question_bank/seed/` (44 Questions to start). They are committed, reviewed and read-only. They were written from LLM knowledge, without web search (see `docs/research/web-search-options.md`).
+- Questions generated during Interviews are added to `backend/features/question_bank/cache/generated.json`. That file is git-ignored and may be lost when the host restarts. This is accepted for now.
 - Questions are stored only in **Anonymised** form: every real name is replaced by a description, e.g. "N26" → "a fintech bank". A Question that only makes sense for one Candidate isn't stored.
 - No database: files only. A Question that is already in the bank isn't saved again.
 
@@ -147,21 +147,23 @@ Known gaps:
 ## 10. Architecture
 
 - Python 3.12, uv, and Streamlit 1.65 (see ADR 0001 for why Streamlit). LLM access through the `openai` SDK pointed at OpenRouter. No LangChain.
-- Folder per feature, named after the glossary: `features/interview_setup`, `interview`, `interview_report`, `question_bank`, `developer_settings`. Each one holds its domain logic plus a thin `page.py`.
-- `core/` holds the shared pieces: the `LLMClient` interface, the OpenRouter client, the demo client, the prompt loader, JSON parsing, the guard and the model catalog.
-- `services.py` builds every service from the Developer Settings, so any client or model can be swapped in (dependency-injection friendly).
-- Prompts are text files in `prompts/<step>/`, with `$placeholders`. No prompt text lives in code, and a missing placeholder fails loudly.
+- **Backend and frontend are separate** packages under `src/interview_practice/`. The frontend imports only `backend/api.py`, and the backend never imports Streamlit. `tests/test_architecture.py` enforces both rules.
+- **Feature-first:** each backend feature (`interview_setup`, `security_guard`, `interview`, `interview_report`, `question_bank`, `developer_settings`) keeps its own code, `prompts/`, `tests/` and demo replies together. A folder with more than 2–3 files is split into subfolders (e.g. `interview/interviewer/`, `interview/question_planning/`).
+- **PracticeService** (`backend/practice_service.py`) is the deep module. Its whole interface is start, answer, abandon, report, request a full report, read a CV, and list the models. The guard, Title Variants, planning, the bank and the Report Model are all hidden behind it. Frontend pages only read input, call it, and render the result.
+- **The LLM seam** is `backend/shared/llm/client.py` (`LLMClient`), with two implementations: OpenRouter and Demo. Each call names its purpose, so the demo client hands it to that feature's own `demo.py`. `bootstrap.py` is the composition root.
+- Prompts are `.md` files with `$placeholders` in each feature's `prompts/` folder, loaded by package path. No prompt text lives in code, and a missing placeholder fails loudly.
 - Every model reply is structured JSON: the Questions, each Interviewer turn, the guard verdict, the Title Variants and the report.
-- `ui/design_system/` holds the tokens, the theme and the reusable components (see `docs/design-system.md`). It's light only, with violet `#6C5CE7` and Inter.
-- Tests in `tests/` cover the Setup rules, guard, Interview rules, reports, Question Bank, every prompt technique, prompt rendering, the design tokens, contrast and escaping.
+- `frontend/design_system/` holds the tokens, the theme and the reusable components (see `docs/design-system.md`). It's light only, with violet `#6C5CE7` and Inter.
+- Tests sit next to their feature. The whole flow is tested through PracticeService in demo mode.
+- Root folder: only `docs/`, `evals/`, `src/`, `pyproject.toml` and `uv.lock` are visible.
 
 ## 11. Assignment mapping (`115.md`)
 
 | Requirement | Where |
 |---|---|
-| Call OpenRouter with a model from the allow-list | `core/llm.py`; gpt-5-nano is used for planning, guard and variants, and gpt-5-mini / gpt-5 can be selected |
-| At least 5 system prompts with different techniques | `prompts/question_generation/` (5 techniques) |
-| At least one security guard | `core/guard.py` plus the tagged prompts |
+| Call OpenRouter with a model from the allow-list | `backend/shared/llm/openrouter.py`; gpt-5-nano is used for planning, guard and variants, and gpt-5-mini / gpt-5 can be selected |
+| At least 5 system prompts with different techniques | `backend/features/interview/question_planning/prompts/techniques/` (5 techniques) |
+| At least one security guard | `backend/features/security_guard/` plus the tagged prompts |
 | Front-end library | Streamlit |
 | Medium #1: all model settings as controls | Developer Settings |
 | Medium #2: structured JSON output | Every step |

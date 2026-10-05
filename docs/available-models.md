@@ -130,7 +130,7 @@ Open question: confirm whether the model gateway is OpenAI-compatible, so one cl
 
 ## Verified OpenRouter IDs and prices (snapshot 2026-10-02)
 
-Source: `GET https://openrouter.ai/api/v1/models`, full trimmed copy in [`data/openrouter-models.snapshot.json`](../data/openrouter-models.snapshot.json). Prices are USD per 1M tokens (input / output). Only the shortlist below is verified; match the rest by name from the snapshot.
+Source: `GET https://openrouter.ai/api/v1/models`, full trimmed copy in [`data/openrouter-models.snapshot.json`](research/openrouter-models.snapshot.json). Prices are USD per 1M tokens (input / output). Only the shortlist below is verified; match the rest by name from the snapshot.
 
 | Model | OpenRouter ID | Input / Output |
 |---|---|---|
@@ -151,4 +151,4 @@ Notes:
 - A `:free` suffix costs nothing, with rate limits.
 - Whisper, the embedding models, rerankers and Gemini TTS did not match by name in the chat-model list. They may use other endpoints, so check them before use.
 - "Jev" matched only `typesafe/jev-router` (an auto-router with no fixed price). Treat it with caution.
-- ⚠️ TEMPORARY: the snapshot file is a stand-in for pricing. Once the app fetches `/models` live (needed for the price-display feature), delete `data/openrouter-models.snapshot.json` and this section.
+- ⚠️ TEMPORARY: the snapshot file is a stand-in for pricing. Once the app fetches `/models` live (needed for the price-display feature), delete `docs/research/openrouter-models.snapshot.json` and this section.
