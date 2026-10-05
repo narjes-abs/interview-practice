@@ -13,6 +13,9 @@ baseRadius = "10px"
 buttonRadius = "10px"
 showWidgetBorder = true
 violetColor = "#6C5CE7"
+redColor = "#C2272D"
+yellowColor = "#9A5B00"
+greenColor = "#13704A"
 
 [client]
 toolbarMode = "minimal"

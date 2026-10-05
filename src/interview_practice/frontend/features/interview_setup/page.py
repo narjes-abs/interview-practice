@@ -20,7 +20,8 @@ from interview_practice.frontend import state
 
 def _cv_text(service: PracticeService) -> str:
     limits = service.limits
-    upload = st.file_uploader("CV (PDF)", type=["pdf"], help="Up to 2 MB. Or paste the text below.")
+    upload = st.file_uploader(ds.required("CV (PDF)"), type=["pdf"],
+                              help="Up to 2 MB. Or paste the text below.")
     pasted = st.text_area("…or paste your CV text", height=140, max_chars=limits.cv_chars)
     if upload is None:
         return pasted
@@ -42,7 +43,8 @@ def render() -> None:
     left, right = st.columns([6, 5], gap="medium")
     with left, ds.card("setup-choices"):
         ds.section_title("The interview")
-        job_title = st.text_input("Job Title", placeholder="e.g. iOS", max_chars=limits.job_title_chars)
+        job_title = st.text_input(ds.required("Job Title"), placeholder="e.g. iOS",
+                                  max_chars=limits.job_title_chars)
         role = st.selectbox("Interviewer Role", list(InterviewerRole))
         seniority = st.segmented_control("Seniority Level", list(SeniorityLevel),
                                          default=SeniorityLevel.MID)
@@ -57,9 +59,9 @@ def render() -> None:
 
     with right, ds.card("setup-documents"):
         ds.section_title("Your documents", hint="used only for this Interview")
-        job_description = st.text_area("Job Description", height=140,
+        job_description = st.text_area(ds.required("Job Description"), height=140,
                                        max_chars=limits.job_description_chars)
-        company_label = ("Company Introduction (required for HR)" if role is InterviewerRole.HR
+        company_label = (ds.required("Company Introduction") if role is InterviewerRole.HR
                          else "Company Introduction (optional)")
         company_introduction = st.text_area(company_label, height=90,
                                             max_chars=limits.company_introduction_chars)

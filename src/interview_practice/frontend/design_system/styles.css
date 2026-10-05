@@ -159,6 +159,61 @@ h1, h2, h3 {
   font-size: 0.9rem;
 }
 
+/* ---------- Score gauge ---------- */
+.ds-gauge {
+  position: relative;
+  max-width: 260px;
+  margin: 0 auto;
+}
+
+.ds-gauge img {
+  display: block;
+  width: 100%;
+}
+
+.ds-gauge__value {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8%;
+  text-align: center;
+  font-size: 2.6rem;
+  font-weight: 700;
+  color: var(--ds-text);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Colour swatch (gallery) ---------- */
+.ds-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: var(--ds-space-sm);
+}
+
+.ds-swatch__sample {
+  height: 32px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-control);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}
+
+.ds-swatch__name {
+  color: var(--ds-text);
+  font-size: 0.7rem;
+  font-weight: 600;
+  margin-top: var(--ds-space-xs);
+}
+
+.ds-swatch__value {
+  color: var(--ds-text-muted);
+  font-size: 0.65rem;
+  font-family: ui-monospace, monospace;
+}
+
 /* ---------- Buttons ---------- */
 .stButton > button[kind="primary"] {
   font-weight: 600;

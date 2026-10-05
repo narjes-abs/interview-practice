@@ -45,7 +45,7 @@ def _full(report: InterviewReport) -> None:
     with left, ds.card("report-score"):
         ds.section_title("Overall score")
         ds.badge(report.verdict, _VERDICT_TONE.get(report.verdict, "neutral"))
-        ds.score_gauge(report.overall_score, key="report-gauge")
+        ds.score_gauge(report.overall_score)
         st.caption(report.summary)
     with right:
         columns = st.columns(2, gap="small")

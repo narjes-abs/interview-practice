@@ -1,3 +1,4 @@
+import base64
 import re
 import tomllib
 from dataclasses import fields
@@ -42,6 +43,13 @@ def test_streamlit_config_mirrors_tokens():
     assert theme["baseFontSize"] == LIGHT.typography.base_size_px
     assert theme["baseRadius"] == f"{LIGHT.shape.radius_control_px}px"
     assert theme["font"] == f"{LIGHT.typography.family}:{LIGHT.typography.google_font_url}"
+    assert theme["redColor"] == LIGHT.tones.danger.text
+    assert theme["yellowColor"] == LIGHT.tones.warning.text
+    assert theme["greenColor"] == LIGHT.tones.success.text
+
+
+def test_required_label_adds_red_star():
+    assert components.required("Job Title") == "Job Title :red[\\*]"
 
 
 @pytest.mark.parametrize(
@@ -80,6 +88,7 @@ def test_unknown_tone_is_rejected():
         components.banner_html("<script>x</script>", "<i>", badge="<b>"),
         components.field_html("<b>", "<script>x</script>"),
         components.section_title_html("<script>x</script>", "<i>"),
+        components.swatch_html("<script>x</script>", "<b>", text_colour="<i>"),
     ],
 )
 def test_components_escape_text(html):
@@ -87,7 +96,20 @@ def test_components_escape_text(html):
     assert "&lt;script&gt;" in html
 
 
-def test_gauge_uses_primary_colour():
-    figure = components.score_gauge_figure(86)
-    assert figure.data[0].gauge.bar.color == LIGHT.palette.primary
-    assert figure.data[0].value == 86
+def _gauge_svg(score: float) -> str:
+    html = components.score_gauge_html(score)
+    encoded = re.search(r"base64,([A-Za-z0-9+/=]+)", html).group(1)
+    return base64.b64decode(encoded).decode()
+
+
+def test_gauge_uses_primary_colour_and_rounded_ends():
+    svg = _gauge_svg(86)
+    assert f'stroke="{LIGHT.palette.primary}"' in svg
+    assert 'stroke-linecap="round"' in svg
+    assert 'stroke-dasharray="86 100"' in svg
+    assert ">86</span>" in components.score_gauge_html(86)
+
+
+def test_gauge_clamps_and_hides_empty_bar():
+    assert 'stroke-dasharray="100 100"' in _gauge_svg(150)
+    assert "stroke-dasharray" not in _gauge_svg(0)

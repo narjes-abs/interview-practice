@@ -5,10 +5,10 @@ thin Streamlit wrapper that renders it. Every piece of text is escaped, because
 labels can come from Candidate input.
 """
 
+import base64
 from collections.abc import Sequence
 from html import escape
 
-import plotly.graph_objects as go
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
@@ -73,7 +73,29 @@ def section_title_html(text: str, hint: str = "") -> str:
     return f'<div class="ds-section-title">{escape(text)}{hint_part}</div>'
 
 
+def swatch_html(name: str, colour: str, text_colour: str | None = None) -> str:
+    """A colour sample with its token name and hex value. Pass `text_colour` for a tone pair."""
+    sample = "Aa" if text_colour else ""
+    text_style = f";color:{escape(text_colour)}" if text_colour else ""
+    return (
+        '<div class="ds-swatch">'
+        f'<div class="ds-swatch__sample" style="background:{escape(colour)}{text_style}">'
+        f"{sample}</div>"
+        f'<div class="ds-swatch__name">{escape(name)}</div>'
+        f'<div class="ds-swatch__value">{escape(colour)}</div>'
+        "</div>"
+    )
+
+
 # ---------- Streamlit wrappers ----------
+
+
+def required(label: str) -> str:
+    """A widget label with a red star, e.g. `st.text_input(ds.required("Job Title"))`.
+
+    Streamlit labels accept Markdown; `:red[...]` uses the theme's redColor (the danger tone).
+    """
+    return f"{label} :red[\\*]"
 
 
 def card(key: str) -> DeltaGenerator:
@@ -109,33 +131,32 @@ def section_title(text: str, hint: str = "") -> None:
     st.html(section_title_html(text, hint))
 
 
-def score_gauge_figure(score: float, maximum: float = 100,
-                       tokens: DesignTokens = LIGHT) -> go.Figure:
-    """A semicircle gauge with a big centred number, like the 'Aspect Score' card."""
+def score_gauge_html(score: float, maximum: float = 100, tokens: DesignTokens = LIGHT) -> str:
+    """A semicircle gauge with rounded ends and a big centred number, like the 'Aspect Score' card.
+
+    The arc is an SVG image (st.html strips inline <svg>); the number is HTML so it uses Inter.
+    """
     p = tokens.palette
-    figure = go.Figure(
-        go.Indicator(
-            mode="gauge+number",
-            value=score,
-            number={"font": {"size": 44, "color": p.text, "family": tokens.typography.family}},
-            gauge={
-                "shape": "angular",
-                "axis": {"range": [0, maximum], "visible": False},
-                "bar": {"color": p.primary, "thickness": 0.28},
-                "bgcolor": p.track,
-                "borderwidth": 0,
-            },
-        )
+    share = max(0.0, min(score / maximum, 1.0)) * 100 if maximum else 0.0
+    arc = "M 20 100 A 80 80 0 0 1 180 100"
+    value_arc = (
+        f'<path d="{arc}" pathLength="100" stroke="{p.primary}" stroke-width="20" '
+        f'stroke-linecap="round" fill="none" stroke-dasharray="{share:g} 100"/>'
+        if share else ""
     )
-    figure.update_layout(
-        height=190,
-        margin={"t": 10, "b": 0, "l": 20, "r": 20},
-        paper_bgcolor="rgba(0,0,0,0)",
-        font={"family": tokens.typography.family},
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 116">'
+        f'<path d="{arc}" stroke="{p.track}" stroke-width="20" stroke-linecap="round" fill="none"/>'
+        f"{value_arc}</svg>"
     )
-    return figure
+    image = base64.b64encode(svg.encode()).decode()
+    return (
+        f'<div class="ds-gauge" role="img" aria-label="Score {score:g} of {maximum:g}">'
+        f'<img src="data:image/svg+xml;base64,{image}" alt="">'
+        f'<span class="ds-gauge__value">{score:g}</span>'
+        "</div>"
+    )
 
 
-def score_gauge(score: float, maximum: float = 100, key: str | None = None) -> None:
-    st.plotly_chart(score_gauge_figure(score, maximum), config={"displayModeBar": False},
-                    key=key)
+def score_gauge(score: float, maximum: float = 100) -> None:
+    st.html(score_gauge_html(score, maximum))

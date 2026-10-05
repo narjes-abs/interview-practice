@@ -19,7 +19,7 @@ Theme: light only (decided 2026-10-05).
 | Streamlit's built-in theme (mirrors the tokens, checked by tests) | `.streamlit/config.toml` |
 | Custom CSS (uses `--ds-*` variables generated from the tokens) | `src/interview_practice/frontend/design_system/styles.css` |
 | Components | `src/interview_practice/frontend/design_system/components.py` |
-| Live preview of every component | `uv run streamlit run src/interview_practice/frontend/app.py` → "Design system" page |
+| Live preview: palette, font, and every component with its call | `uv run streamlit run src/interview_practice/frontend/app.py` → "Design system" page |
 
 ## Tokens
 
@@ -49,7 +49,10 @@ Import them with `from interview_practice.frontend import design_system as ds`.
 | Info field | `ds.info_field(label, value)` | A read-only setting |
 | Section title | `ds.section_title(text, hint)` | |
 | Breadcrumb | `ds.breadcrumb(*trail)` | |
-| Score gauge | `ds.score_gauge(score, maximum)` | Plotly semicircle |
+| Score gauge | `ds.score_gauge(score, maximum)` | SVG semicircle with rounded ends |
+| Required label | `st.text_input(ds.required("Job Title"))` | Adds a red star to any widget label |
+| Messages | `st.error` / `st.warning` / `st.info` / `st.success` | Streamlit alerts; red, yellow and green are set to the danger, warning and success tones in `config.toml` |
+| Swatch | `components.swatch_html(name, colour, text_colour)` | Colour sample; used on the gallery page |
 
 ## Rules
 
