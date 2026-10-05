@@ -1,0 +1,52 @@
+{
+  "questions": [
+    {
+      "text": "What are you looking for in your next role that your current one does not give you?",
+      "role": "Headhunter",
+      "seniority": "any",
+      "difficulty": "any",
+      "kind": "motivation",
+      "job_keywords": []
+    },
+    {
+      "text": "What is your notice period and your expected salary range?",
+      "role": "Headhunter",
+      "seniority": "any",
+      "difficulty": "Easy",
+      "kind": "motivation",
+      "job_keywords": []
+    },
+    {
+      "text": "Which of your achievements would make a hiring manager call you back?",
+      "role": "Headhunter",
+      "seniority": "any",
+      "difficulty": "any",
+      "kind": "behavioural",
+      "job_keywords": []
+    },
+    {
+      "text": "Why are you considering leaving your current position?",
+      "role": "Headhunter",
+      "seniority": "any",
+      "difficulty": "any",
+      "kind": "motivation",
+      "job_keywords": []
+    },
+    {
+      "text": "Which kinds of companies or teams would you not want to join, and why?",
+      "role": "Headhunter",
+      "seniority": "any",
+      "difficulty": "Medium",
+      "kind": "motivation",
+      "job_keywords": []
+    },
+    {
+      "text": "How would you summarise your experience in two sentences for a client?",
+      "role": "Headhunter",
+      "seniority": "any",
+      "difficulty": "any",
+      "kind": "behavioural",
+      "job_keywords": []
+    }
+  ]
+}

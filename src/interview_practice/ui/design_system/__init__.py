@@ -1,0 +1,30 @@
+"""Design system: tokens, theme and reusable components. Import from here, not submodules."""
+
+from interview_practice.ui.design_system.components import (
+    badge,
+    banner,
+    breadcrumb,
+    card,
+    chips,
+    info_field,
+    score_gauge,
+    section_title,
+    stat_tile,
+)
+from interview_practice.ui.design_system.theme import apply_theme
+from interview_practice.ui.design_system.tokens import LIGHT, DesignTokens
+
+__all__ = [
+    "LIGHT",
+    "DesignTokens",
+    "apply_theme",
+    "badge",
+    "banner",
+    "breadcrumb",
+    "card",
+    "chips",
+    "info_field",
+    "score_gauge",
+    "section_title",
+    "stat_tile",
+]

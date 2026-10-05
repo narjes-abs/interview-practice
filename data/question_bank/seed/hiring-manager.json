@@ -1,0 +1,68 @@
+{
+  "questions": [
+    {
+      "text": "Walk me through the project you are most proud of. What was your exact role?",
+      "role": "Hiring manager",
+      "seniority": "any",
+      "difficulty": "any",
+      "kind": "behavioural",
+      "job_keywords": []
+    },
+    {
+      "text": "How would you approach your first 90 days in this role?",
+      "role": "Hiring manager",
+      "seniority": "any",
+      "difficulty": "any",
+      "kind": "situational",
+      "job_keywords": []
+    },
+    {
+      "text": "Tell me about a time you had to deliver with unclear requirements.",
+      "role": "Hiring manager",
+      "seniority": "any",
+      "difficulty": "any",
+      "kind": "behavioural",
+      "job_keywords": []
+    },
+    {
+      "text": "How do you decide what to prioritise when everything seems urgent?",
+      "role": "Hiring manager",
+      "seniority": "any",
+      "difficulty": "any",
+      "kind": "situational",
+      "job_keywords": []
+    },
+    {
+      "text": "Describe a time you influenced a decision without having authority.",
+      "role": "Hiring manager",
+      "seniority": "Senior",
+      "difficulty": "any",
+      "kind": "behavioural",
+      "job_keywords": []
+    },
+    {
+      "text": "Tell me about a time you mentored someone. What changed for them?",
+      "role": "Hiring manager",
+      "seniority": "Senior",
+      "difficulty": "any",
+      "kind": "behavioural",
+      "job_keywords": []
+    },
+    {
+      "text": "What would you do if you realised a deadline you committed to will slip?",
+      "role": "Hiring manager",
+      "seniority": "any",
+      "difficulty": "any",
+      "kind": "situational",
+      "job_keywords": []
+    },
+    {
+      "text": "Which metric would tell you that you are succeeding in this role?",
+      "role": "Hiring manager",
+      "seniority": "any",
+      "difficulty": "Hard",
+      "kind": "situational",
+      "job_keywords": []
+    }
+  ]
+}

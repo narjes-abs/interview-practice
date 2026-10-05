@@ -1,0 +1,188 @@
+# Interview Practice: specification
+
+Status: v1 (2026-10-05). Covers everything decided and built so far. Items marked **(default)** were filled in with the recommended option during the build and are still to be confirmed. Open items are listed in section 12.
+
+Related documents: `docs/assignment/115.md` (assignment), `CONTEXT.md` (glossary: the capitalised terms below are defined there), `docs/adr/` (decisions), `docs/design-system.md` (UI), `docs/history/project-brief-draft.md` (original brief, archived).
+
+---
+
+## 1. Purpose and scope
+
+A single-page Streamlit app where a **Candidate** runs a mock job **Interview** against an AI **Interviewer** and receives an **Interview Report** once the Interview has ended.
+
+- Project type: a learning project (Sprint 1, `115.md`), built to acceptable-product quality.
+- Aim for grading: all required items, plus at least 2 medium and 1 hard optional task.
+- In scope: one Interview flow (setup → interview → report), Developer Settings, Question Bank, security guard, cost display.
+- Out of scope for now: user accounts, saved history across sessions, voice, RAG/vector database, LangChain.
+
+## 2. Users
+
+| User | Sees | Needs |
+|---|---|---|
+| Candidate | Interview page only | Quick setup, a realistic Interviewer, a useful report; doesn't need to know about LLMs |
+| Developer (you or a reviewer) | Developer Settings and Design system pages | Choose models and settings per step, compare prompt techniques, see costs |
+
+## 3. Interview Setup
+
+The Candidate fills in the Setup before the Interview starts. It stays fixed for the whole Interview.
+
+| Field | Values | Required | Limit |
+|---|---|---|---|
+| Job Title | Free text, e.g. "iOS" | Yes | 80 characters |
+| Interviewer Role | HR, Headhunter, Hiring manager, Technical interviewer | Yes (default HR) | |
+| Seniority Level | Junior, Mid, Senior | Yes (default Mid) | |
+| Question Difficulty | Easy, Medium, Hard. Independent of Seniority Level | Yes (default Medium) | |
+| Friendliness | Rude, Neutral, Friendly, Cooperative | Yes (default Neutral) | |
+| Question Count | 3 to 10 | Yes (default 5) | |
+| Job Description | Text | Yes | 8,000 characters |
+| Company Introduction | Text | Required only when the Interviewer Role is HR | 3,000 characters |
+| CV | PDF upload or pasted text | Yes | 2 MB file / 12,000 characters |
+
+Rules:
+- **Title Variants:** a model suggests common market names that *extend* the Candidate's own words ("iOS" → "iOS Engineer", "iOS Developer"). Names that drop or replace the Candidate's words are discarded (the `ios*` rule). Variants are used silently, never shown, and add no seniority words.
+- **Validation:** every problem is shown in plain words before anything is sent to a model.
+- **Security guard:** every document is checked before the Interview starts (section 8).
+- The input limits are provisional guardrails, to be tuned later.
+
+## 4. The Interview
+
+### 4.1 Start
+
+1. Look up matching Questions in the Question Bank (by Interviewer Role, Seniority Level, Question Difficulty and Job Title keywords).
+2. Plan exactly Question Count Questions with the selected prompt technique (section 7), using the bank Questions as examples.
+3. Save an Anonymised version of each new Question to the bank.
+4. The Interviewer opens with a greeting in its Friendliness style, followed by Question 1.
+
+### 4.2 Each Answer
+
+For each Answer the Interviewer judges whether it is a **Poor Answer** and proposes an action. The app checks the proposal against the rules below; anything not allowed becomes `next`.
+
+| Action | Allowed when |
+|---|---|
+| `next`: short reaction, then the next Question (or a closing line after the last one) | Always |
+| `follow_up`: one short **Follow-up** on the same Question | Cooperative only, once per Question |
+| `hint`: one short **Hint**, then invite another try | Cooperative only, once per Question (shared with Follow-up) |
+| `end`: stop the Interview and state the reason | Rude only, and only after at least 2 Poor Answers |
+
+- A Poor Answer is vague, empty or off-topic, or shows the Candidate doesn't understand a Question that should be easy at their Seniority Level.
+- Follow-ups don't count toward Question Count.
+- **Interviewer Role decides the mix of Questions:** HR and Headhunter ask behavioural and motivation Questions, Technical interviewer asks skills Questions, Hiring manager asks a blend.
+- The Rude style is harsh about the Answers, never about the person (no insults, slurs or swearing).
+
+### 4.3 How an Interview ends
+
+| Ending | Trigger |
+|---|---|
+| Finished | Every Question was asked and answered |
+| Abandoned | The Candidate clicks "End Interview now" |
+| Ended by Interviewer | A Rude Interviewer ends it under the rule above |
+
+## 5. Interview Report
+
+| Ending | Shown by default | On request |
+|---|---|---|
+| Finished | Full Interview Report (generated automatically) | |
+| Abandoned | Brief Report: "N of M Questions answered" | Full Report on Request (button; costs credits only when clicked) |
+| Ended by Interviewer | Brief Report plus the Interviewer's reason | Full Report on Request |
+
+The full report contains **(default)**:
+- A verdict: Ready, Almost or Not yet.
+- An overall score from 0 to 100, shown as a gauge.
+- Four indicators, each scored 1 to 5: Answer quality, Communication (including STAR), Fit to job & CV, and Confidence.
+- A 2–3 sentence summary, the top 3 strengths, the top 3 things to improve, and a study plan.
+- The model used and the cost of the report.
+
+Rules:
+- The report covers the Interview as a whole, never a single Question on its own.
+- For an unfinished Interview, the report judges only the Answers that were given.
+- The app clamps scores to their valid ranges and replaces an unknown verdict with "Not yet".
+
+## 6. Question Bank
+
+- Seed Questions are JSON files in `data/question_bank/seed/` (44 Questions to start). They are committed, reviewed and read-only. They were written from LLM knowledge, without web search (see `docs/research/web-search-options.md`).
+- Questions generated during Interviews are added to `data/question_bank/cache/generated.json`. That file is git-ignored and may be lost when the host restarts. This is accepted for now.
+- Questions are stored only in **Anonymised** form: every real name is replaced by a description, e.g. "N26" → "a fintech bank". A Question that only makes sense for one Candidate isn't stored.
+- No database: files only. A Question that is already in the bank isn't saved again.
+
+## 7. Developer Settings and models
+
+Developer Settings are kept apart from the Candidate's view. For each step you can set the model, temperature, top P, max tokens and reasoning effort.
+
+| Step | Default model | Why |
+|---|---|---|
+| Interviewer (the Interviewer Model) | `typesafe/jev-router` (Jev Router) | Your choice |
+| Report (the Report Model) | `typesafe/jev-router` | Your choice |
+| Question planning | `openai/gpt-5-nano` (reasoning effort low) | **(default)** Cheap and predictable; this step also does the anonymising |
+| Title Variants | `openai/gpt-5-nano` | **(default)** |
+| Security guard | `openai/gpt-5-nano`, temperature 0 | **(default)** |
+
+- The model pickers list the suggested models first (Jev Router, gpt-5-nano, gpt-5-mini, gpt-5, gpt-oss-120b), then every text model from OpenRouter's live `/models` list, with prices.
+- **Prompt technique** for planning Questions: zero-shot, few-shot (the default), chain-of-thought, role prompting, or self-critique. Each one is its own system prompt file. This is the assignment's "5 system prompts" comparison.
+- The **LLM security check** can be switched on or off. The rule checks always run.
+- Jev Router is an auto-router with no fixed price. The app reads the real cost from each response instead.
+
+## 8. Security and privacy
+
+| Risk | Mitigation |
+|---|---|
+| Prompt injection in the Candidate's documents or Answers | Rule checks (e.g. "ignore previous instructions", "reveal your prompt", role markers); an optional LLM guard; every prompt wraps Candidate text in tags and says to treat it as data; the app enforces the Interview rules itself, not the model |
+| Oversized input / cost abuse | Character limits per field, a 2 MB upload cap, and a fixed Question Count range |
+| HTML injection in the UI | Every design-system component escapes its text (tested) |
+| CV and Job Description are personal data | Sent to models only for this Interview; the CV is deleted once the full report is produced; every request asks OpenRouter for providers that don't collect data (`data_collection: deny`); a privacy notice on the form |
+| Personal details leaking into the shared Question Bank | Only Anonymised Questions are stored; Questions specific to one Candidate are skipped |
+| API key leak | The key is read from `.streamlit/secrets.toml` or the environment, and both `secrets.toml` and `.env` are git-ignored |
+| Usage tracking | Streamlit usage statistics are turned off |
+
+Known gaps:
+- Not yet verified whether Jev Router honours `data_collection: deny`.
+- If the LLM guard's reply can't be read, the guard lets the text through (fail-open), relying on the rule check having passed.
+
+## 9. Cost and performance
+
+- Every LLM call is recorded per Interview. The Interview page shows a live "Cost so far", and the report shows the total cost and tokens.
+- Measured on 2026-10-05: setup (guard checks, Title Variants and Question planning on gpt-5-nano) plus one Interviewer turn on Jev Router cost **$0.0018** in total (4,475 tokens).
+- The four document guard checks run in parallel.
+- **Demo mode:** with no API key, a scripted model answers every step, so the full flow runs for free. The tests use it too.
+
+## 10. Architecture
+
+- Python 3.12, uv, and Streamlit 1.65 (see ADR 0001 for why Streamlit). LLM access through the `openai` SDK pointed at OpenRouter. No LangChain.
+- Folder per feature, named after the glossary: `features/interview_setup`, `interview`, `interview_report`, `question_bank`, `developer_settings`. Each one holds its domain logic plus a thin `page.py`.
+- `core/` holds the shared pieces: the `LLMClient` interface, the OpenRouter client, the demo client, the prompt loader, JSON parsing, the guard and the model catalog.
+- `services.py` builds every service from the Developer Settings, so any client or model can be swapped in (dependency-injection friendly).
+- Prompts are text files in `prompts/<step>/`, with `$placeholders`. No prompt text lives in code, and a missing placeholder fails loudly.
+- Every model reply is structured JSON: the Questions, each Interviewer turn, the guard verdict, the Title Variants and the report.
+- `ui/design_system/` holds the tokens, the theme and the reusable components (see `docs/design-system.md`). It's light only, with violet `#6C5CE7` and Inter.
+- Tests in `tests/` cover the Setup rules, guard, Interview rules, reports, Question Bank, every prompt technique, prompt rendering, the design tokens, contrast and escaping.
+
+## 11. Assignment mapping (`115.md`)
+
+| Requirement | Where |
+|---|---|
+| Call OpenRouter with a model from the allow-list | `core/llm.py`; gpt-5-nano is used for planning, guard and variants, and gpt-5-mini / gpt-5 can be selected |
+| At least 5 system prompts with different techniques | `prompts/question_generation/` (5 techniques) |
+| At least one security guard | `core/guard.py` plus the tagged prompts |
+| Front-end library | Streamlit |
+| Medium #1: all model settings as controls | Developer Settings |
+| Medium #2: structured JSON output | Every step |
+| Medium #3: price display | Live cost |
+| Medium #6: Job Description input | Interview Setup |
+| Medium #7: choice of LLMs | Model per step |
+| Medium #9: developer settings separate from user UX | Developer Settings page |
+| Hard #1: full chatbot | Interview page |
+| Hard #4: open-source LLM | gpt-oss-120b can be selected |
+| Hard #5: LLM-as-a-judge | Not started (section 12) |
+
+## 12. Open items
+
+| # | Item | Current state |
+|---|---|---|
+| Q24 | Safeguards for Jev Router as the default; `115.md` requirement #3 asks for a gpt-5 model | Cost display and `data_collection: deny` are in place. Still open: making gpt-5-mini the fixed model for evaluation runs, and a cost cap per Interview |
+| Q25 | Model for the helper steps | gpt-5-nano **(default)** |
+| Q26 | Report indicators | 4 indicators **(default)** |
+| Q27 | Report layout | Scores, strengths and study plan **(default)** |
+| | Input size limits | Provisional values in section 3 |
+| | Evaluation plan (DeepEval, LLM-as-a-judge): test cases, metrics, thresholds | Not started |
+| | Project report (test cases, model quality) | Not started |
+| | Hosting | Assumed to be Streamlit Community Cloud (free); not set up |
+| | Real-model checks of Rude and Cooperative behaviour, and of the full report on Jev Router | Covered only by demo-mode tests so far |

@@ -1,0 +1,131 @@
+{
+  "questions": [
+    {
+      "text": "What is the difference between a process and a thread?",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "Easy",
+      "kind": "technical",
+      "job_keywords": [
+        "developer",
+        "engineer",
+        "software",
+        "backend",
+        "programmer"
+      ]
+    },
+    {
+      "text": "How would you design a URL shortener? Talk me through the main components.",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "Hard",
+      "kind": "technical",
+      "job_keywords": [
+        "backend",
+        "software",
+        "engineer",
+        "developer"
+      ]
+    },
+    {
+      "text": "Explain what happens when you type a URL in the browser and press Enter.",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "Medium",
+      "kind": "technical",
+      "job_keywords": [
+        "web",
+        "frontend",
+        "backend",
+        "developer",
+        "engineer"
+      ]
+    },
+    {
+      "text": "How do you prevent SQL injection in an application?",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "Medium",
+      "kind": "technical",
+      "job_keywords": [
+        "backend",
+        "web",
+        "developer",
+        "engineer"
+      ]
+    },
+    {
+      "text": "What is the difference between a value type and a reference type in Swift?",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "Easy",
+      "kind": "technical",
+      "job_keywords": [
+        "ios",
+        "swift",
+        "mobile"
+      ]
+    },
+    {
+      "text": "How does SwiftUI decide when to redraw a view?",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "Medium",
+      "kind": "technical",
+      "job_keywords": [
+        "ios",
+        "swift",
+        "swiftui"
+      ]
+    },
+    {
+      "text": "Explain retain cycles and how you avoid them in an iOS app.",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "Medium",
+      "kind": "technical",
+      "job_keywords": [
+        "ios",
+        "swift",
+        "mobile"
+      ]
+    },
+    {
+      "text": "How would you structure offline sync in a mobile app?",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "Hard",
+      "kind": "technical",
+      "job_keywords": [
+        "ios",
+        "android",
+        "mobile"
+      ]
+    },
+    {
+      "text": "Explain the virtual DOM and why React uses it.",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "Easy",
+      "kind": "technical",
+      "job_keywords": [
+        "react",
+        "frontend",
+        "web"
+      ]
+    },
+    {
+      "text": "How would you improve the load time of a slow web page?",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "Medium",
+      "kind": "technical",
+      "job_keywords": [
+        "frontend",
+        "web",
+        "react",
+        "angular"
+      ]
+    }
+  ]
+}

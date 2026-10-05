@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Secrets: never commit API keys
+.env
+.streamlit/secrets.toml
+
+# OS
+.DS_Store
+
+# Question Bank runtime cache (temporary by design)
+data/question_bank/cache/

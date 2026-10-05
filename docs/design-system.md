@@ -1,0 +1,58 @@
+# Design system
+
+## Style
+
+The reference is a recruiting-dashboard concept from Dribbble. It isn't a named design system. The style is usually called a **card-based SaaS dashboard** (also "bento-grid" or "soft UI"). Its hallmarks:
+
+- White rounded cards on a pale lavender-grey background
+- One violet accent, plus a soft lavender gradient for the header banner
+- Pill badges, outlined chips, big-number stat tiles, and a semicircle score gauge
+- The Inter typeface, and a lot of white space
+
+Theme: light only (decided 2026-10-05).
+
+## Where things live
+
+| What | File |
+|---|---|
+| Tokens (colours, type, radius, spacing): the single source of truth | `src/interview_practice/ui/design_system/tokens.py` |
+| Streamlit's built-in theme (mirrors the tokens, checked by tests) | `.streamlit/config.toml` |
+| Custom CSS (uses `--ds-*` variables generated from the tokens) | `src/interview_practice/ui/design_system/styles.css` |
+| Components | `src/interview_practice/ui/design_system/components.py` |
+| Live preview of every component | `uv run streamlit run app.py` → "Design system" page |
+
+## Tokens
+
+| Token | Value | Use |
+|---|---|---|
+| primary | `#6C5CE7` | Buttons, gauge bar, active controls (white text on it: 4.9:1) |
+| primary_soft | `#EEEBFD` | Primary badge background |
+| gradient | `#A99BF5` → `#E4DEFC` | Banner |
+| background | `#F6F5FB` | App background |
+| surface | `#FFFFFF` | Cards |
+| border | `#E9E7F2` | Card, chip and field outlines |
+| text / text_muted | `#1F1B2E` / `#6B6880` | Body text / labels |
+| tones | primary, success, warning, danger, neutral | Badge text and background pairs; all at least 4.5:1 |
+| radius | card 16px, control 10px, pill 999px | |
+
+## Components
+
+Import them with `from interview_practice.ui import design_system as ds`.
+
+| Component | Call | Notes |
+|---|---|---|
+| Card | `with ds.card("key"):` | Any Streamlit content can go inside; keys must be unique on a page |
+| Banner | `ds.banner(title, subtitle, badge=)` | Gradient header |
+| Badge | `ds.badge(label, tone)` | Interview states: Finished = success, Abandoned = warning, Ended by Interviewer = danger |
+| Chips | `ds.chips([...])` | Skills and tags |
+| Stat tile | `ds.stat_tile(value, label, unit)` | Big number |
+| Info field | `ds.info_field(label, value)` | A read-only setting |
+| Section title | `ds.section_title(text, hint)` | |
+| Breadcrumb | `ds.breadcrumb(*trail)` | |
+| Score gauge | `ds.score_gauge(score, maximum)` | Plotly semicircle |
+
+## Rules
+
+- Never hard-code a colour in a page or in the CSS. Add a token instead.
+- Every component escapes its text, because labels can come from Candidate input. Keep it that way: the tests check it.
+- Pages compose components. New visual patterns go into `components.py`, together with a pure `*_html` builder and a test.

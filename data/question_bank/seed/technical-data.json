@@ -1,0 +1,67 @@
+{
+  "questions": [
+    {
+      "text": "What is the difference between an INNER JOIN and a LEFT JOIN?",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "Easy",
+      "kind": "technical",
+      "job_keywords": [
+        "data",
+        "analyst",
+        "sql",
+        "bi"
+      ]
+    },
+    {
+      "text": "How would you explain a p-value to a business stakeholder?",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "Medium",
+      "kind": "technical",
+      "job_keywords": [
+        "data",
+        "analyst",
+        "scientist"
+      ]
+    },
+    {
+      "text": "How do you handle missing values in a dataset?",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "any",
+      "kind": "technical",
+      "job_keywords": [
+        "data",
+        "analyst",
+        "scientist",
+        "machine learning"
+      ]
+    },
+    {
+      "text": "How would you detect and prevent overfitting in a model?",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "Medium",
+      "kind": "technical",
+      "job_keywords": [
+        "data scientist",
+        "machine learning",
+        "ml",
+        "ai"
+      ]
+    },
+    {
+      "text": "Design a dashboard that tells a sales team if they will hit the quarterly target.",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "Hard",
+      "kind": "technical",
+      "job_keywords": [
+        "data",
+        "analyst",
+        "bi"
+      ]
+    }
+  ]
+}

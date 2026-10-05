@@ -1,0 +1,165 @@
+/* Design-system styles. Colours, radius and shadows come from CSS variables
+   generated from tokens.py by theme.py, so never hard-code them here. */
+
+/* ---------- App shell ---------- */
+.stApp {
+  background: var(--ds-background);
+}
+
+.block-container {
+  padding-top: 2rem;
+  max-width: 1200px;
+}
+
+h1, h2, h3 {
+  letter-spacing: -0.01em;
+  color: var(--ds-text);
+}
+
+/* ---------- Card: st.container(key="card-...") ---------- */
+[class*="st-key-card-"] {
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-radius-card) !important;
+  box-shadow: var(--ds-shadow-card);
+  padding: var(--ds-space-lg);
+}
+
+/* ---------- Section title ---------- */
+.ds-section-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ds-text);
+  margin: 0 0 var(--ds-space-sm);
+}
+
+.ds-muted {
+  color: var(--ds-text-muted);
+  font-size: 0.85rem;
+}
+
+/* ---------- Breadcrumb ---------- */
+.ds-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-sm);
+  color: var(--ds-text-muted);
+  font-size: 0.85rem;
+  margin-bottom: var(--ds-space-md);
+}
+
+.ds-breadcrumb__current {
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-control);
+  padding: 2px var(--ds-space-sm);
+  color: var(--ds-text);
+  font-weight: 500;
+}
+
+/* ---------- Chip & badge ---------- */
+.ds-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-sm);
+}
+
+.ds-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-surface);
+  color: var(--ds-text);
+  border-radius: var(--ds-radius-control);
+  padding: 3px 10px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.ds-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--ds-radius-pill);
+  padding: 2px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---------- Stat tile ---------- */
+.ds-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ds-stat__value {
+  font-size: var(--ds-stat-value-size);
+  font-weight: 700;
+  color: var(--ds-text);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-stat__unit {
+  font-size: 0.6em;
+  font-weight: 600;
+  margin-left: 1px;
+}
+
+.ds-stat__label {
+  color: var(--ds-text-muted);
+  font-size: 0.85rem;
+}
+
+/* ---------- Banner (gradient header) ---------- */
+.ds-banner {
+  background: linear-gradient(135deg, var(--ds-gradient-start), var(--ds-gradient-end));
+  border-radius: var(--ds-radius-card);
+  padding: var(--ds-space-lg);
+  color: var(--ds-text);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--ds-space-md);
+}
+
+.ds-banner__title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-sm);
+}
+
+.ds-banner__subtitle {
+  margin: 4px 0 0;
+  color: var(--ds-text);
+  opacity: 0.75;
+  font-size: 0.9rem;
+}
+
+/* ---------- Info field (label + boxed value) ---------- */
+.ds-field {
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-control);
+  padding: var(--ds-space-sm) 12px;
+}
+
+.ds-field__label {
+  color: var(--ds-text-muted);
+  font-size: 0.75rem;
+}
+
+.ds-field__value {
+  color: var(--ds-text);
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+/* ---------- Buttons ---------- */
+.stButton > button[kind="primary"] {
+  font-weight: 600;
+}

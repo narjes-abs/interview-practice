@@ -1,0 +1,84 @@
+{
+  "questions": [
+    {
+      "text": "Tell me about yourself and what brought you to apply for this role.",
+      "role": "HR",
+      "seniority": "any",
+      "difficulty": "Easy",
+      "kind": "motivation",
+      "job_keywords": []
+    },
+    {
+      "text": "Why do you want to work for our company in particular?",
+      "role": "HR",
+      "seniority": "any",
+      "difficulty": "any",
+      "kind": "motivation",
+      "job_keywords": []
+    },
+    {
+      "text": "Describe a time you disagreed with a colleague. How did you resolve it?",
+      "role": "HR",
+      "seniority": "any",
+      "difficulty": "any",
+      "kind": "behavioural",
+      "job_keywords": []
+    },
+    {
+      "text": "Tell me about a mistake you made at work and what you learned from it.",
+      "role": "HR",
+      "seniority": "any",
+      "difficulty": "any",
+      "kind": "behavioural",
+      "job_keywords": []
+    },
+    {
+      "text": "What kind of team culture helps you do your best work?",
+      "role": "HR",
+      "seniority": "any",
+      "difficulty": "any",
+      "kind": "motivation",
+      "job_keywords": []
+    },
+    {
+      "text": "How do you handle feedback that you think is unfair?",
+      "role": "HR",
+      "seniority": "any",
+      "difficulty": "Medium",
+      "kind": "behavioural",
+      "job_keywords": []
+    },
+    {
+      "text": "Describe a situation where you had to adapt quickly to a big change.",
+      "role": "HR",
+      "seniority": "any",
+      "difficulty": "any",
+      "kind": "behavioural",
+      "job_keywords": []
+    },
+    {
+      "text": "Where do you see your career in the next three to five years?",
+      "role": "HR",
+      "seniority": "Junior",
+      "difficulty": "any",
+      "kind": "motivation",
+      "job_keywords": []
+    },
+    {
+      "text": "Tell me about a time you had to balance several deadlines at once.",
+      "role": "HR",
+      "seniority": "any",
+      "difficulty": "any",
+      "kind": "behavioural",
+      "job_keywords": []
+    },
+    {
+      "text": "What would your previous manager say is your biggest area for growth?",
+      "role": "HR",
+      "seniority": "any",
+      "difficulty": "Hard",
+      "kind": "behavioural",
+      "job_keywords": []
+    }
+  ]
+}

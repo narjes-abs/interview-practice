@@ -1,0 +1,44 @@
+{
+  "questions": [
+    {
+      "text": "Explain a technical concept from your field to someone without a technical background.",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "Easy",
+      "kind": "technical",
+      "job_keywords": []
+    },
+    {
+      "text": "Walk me through how you would debug a problem that only happens in production.",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "any",
+      "kind": "technical",
+      "job_keywords": []
+    },
+    {
+      "text": "Describe a technical trade-off you made recently and why you chose that option.",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "Medium",
+      "kind": "technical",
+      "job_keywords": []
+    },
+    {
+      "text": "How do you make sure your work is tested and reliable before it ships?",
+      "role": "Technical interviewer",
+      "seniority": "any",
+      "difficulty": "any",
+      "kind": "technical",
+      "job_keywords": []
+    },
+    {
+      "text": "Tell me about a system or process you designed. How would you scale it ten times?",
+      "role": "Technical interviewer",
+      "seniority": "Senior",
+      "difficulty": "Hard",
+      "kind": "technical",
+      "job_keywords": []
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+"""Developer Settings: which model runs each step, its LLM settings, and the prompt technique."""
+
+from dataclasses import dataclass, field, replace
+from enum import StrEnum
+
+from interview_practice.core.llm import LLMSettings
+from interview_practice.features.interview.question_planner import PromptTechnique
+
+JEV_ROUTER = "typesafe/jev-router"
+GPT_5_NANO = "openai/gpt-5-nano"
+GPT_5_MINI = "openai/gpt-5-mini"
+GPT_5 = "openai/gpt-5"
+GPT_OSS_120B = "openai/gpt-oss-120b"
+
+# Shown first in every model picker; the full live list follows.
+SUGGESTED_MODELS = [JEV_ROUTER, GPT_5_NANO, GPT_5_MINI, GPT_5, GPT_OSS_120B]
+
+
+class Step(StrEnum):
+    INTERVIEWER = "Interviewer"
+    REPORT = "Report"
+    QUESTIONS = "Question planning"
+    TITLE_VARIANTS = "Title Variants"
+    GUARD = "Security guard"
+
+    @property
+    def help(self) -> str:
+        return {
+            Step.INTERVIEWER: "Plays the Interviewer for every turn (the Interviewer Model).",
+            Step.REPORT: "Writes the full Interview Report (the Report Model).",
+            Step.QUESTIONS: "Plans the Questions and their Anonymised versions for the bank.",
+            Step.TITLE_VARIANTS: "Suggests common names for the Job Title.",
+            Step.GUARD: "Checks Candidate text for prompt injection or abuse.",
+        }[self]
+
+
+def _defaults() -> dict[Step, LLMSettings]:
+    helper = LLMSettings(GPT_5_NANO, temperature=0.4, max_tokens=4000, reasoning_effort="low")
+    return {
+        Step.INTERVIEWER: LLMSettings(JEV_ROUTER, temperature=0.7, max_tokens=1500),
+        Step.REPORT: LLMSettings(JEV_ROUTER, temperature=0.2, max_tokens=3000),
+        Step.QUESTIONS: replace(helper, max_tokens=6000, temperature=0.8),
+        Step.TITLE_VARIANTS: helper,
+        Step.GUARD: replace(helper, temperature=0.0, max_tokens=1500),
+    }
+
+
+@dataclass
+class DeveloperSettings:
+    steps: dict[Step, LLMSettings] = field(default_factory=_defaults)
+    technique: PromptTechnique = PromptTechnique.FEW_SHOT
+    use_llm_guard: bool = True
+
+    def for_step(self, step: Step) -> LLMSettings:
+        return self.steps[step]
