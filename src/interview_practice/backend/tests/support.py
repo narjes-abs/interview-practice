@@ -4,6 +4,7 @@ from pathlib import Path
 
 from interview_practice.backend.bootstrap import build_service
 from interview_practice.backend.features.developer_settings.settings import DeveloperSettings
+from interview_practice.backend.features.interview_history.store import InterviewHistory
 from interview_practice.backend.features.interview_setup.setup import (
     Friendliness,
     InterviewerRole,
@@ -28,6 +29,8 @@ def make_setup(**overrides) -> InterviewSetup:
     return InterviewSetup(**values)
 
 
-def demo_service(bank_root: Path) -> PracticeService:
-    """A demo-mode service whose Question Bank writes to a temporary folder."""
-    return build_service(None, DeveloperSettings(), bank=QuestionBank(bank_root))
+def demo_service(root: Path) -> PracticeService:
+    """A demo-mode service whose Question Bank and Interview History write to a
+    temporary folder."""
+    return build_service(None, DeveloperSettings(), bank=QuestionBank(root),
+                         history=InterviewHistory(root))

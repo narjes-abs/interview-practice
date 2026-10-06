@@ -16,3 +16,6 @@ build/
 
 # Question Bank runtime cache (temporary by design)
 src/interview_practice/backend/features/question_bank/cache/
+
+# Interview History: saved Interviews (no CVs), local only
+src/interview_practice/backend/features/interview_history/cache/

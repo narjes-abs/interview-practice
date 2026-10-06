@@ -75,27 +75,29 @@ src/interview_practice/
 │   ├── practice_service.py      # PracticeService: the whole Interview flow behind one interface
 │   ├── bootstrap.py             # builds PracticeService (real models or demo)
 │   ├── shared/
-│   │   ├── llm/                 # LLMClient interface · OpenRouter · demo · model catalog
+│   │   ├── llm/                 # LLMClient interface · OpenRouter · demo · model catalog (models.json)
 │   │   └── prompting/           # prompt loader · JSON parsing
 │   ├── features/                # each feature keeps its own prompts/, tests/ and demo.py
 │   │   ├── interview_setup/     # setup rules · CV reader · title_variants/
 │   │   ├── security_guard/      # rules · guard
 │   │   ├── interview/           # model · rules · engine · interviewer/ · question_planning/
 │   │   ├── interview_report/    # model · generator
+│   │   ├── interview_history/   # store · cache/history.json (git-ignored, never the CV)
 │   │   ├── question_bank/       # store · seed/*.json · cache/ (git-ignored)
 │   │   └── developer_settings/  # settings
 │   └── tests/                   # whole-flow tests through PracticeService
 ├── frontend/                    # Streamlit only
 │   ├── app.py                   # entry point: theme and navigation
 │   ├── state.py                 # session state
+│   ├── background_job.py        # runs slow work (start, report) so page switches don't cancel it
 │   ├── design_system/           # tokens · theme · components · gallery · tests/
-│   └── features/                # one page.py per feature
+│   └── features/                # one page.py per feature (interview_report/ is the Reports page)
 └── tests/                       # architecture rules (frontend uses only backend.api)
 ```
 
 ## How it maps to the assignment
 
-- OpenRouter: `backend/shared/llm/openrouter.py`. Calls ask providers not to store data and return the real cost.
+- OpenRouter: `backend/shared/llm/openrouter.py`. Calls ask providers not to store data and return the real cost. They connect over IPv4 only, because a broken IPv6 route made every call wait about 10 s.
 - 5 system-prompt techniques for planning Questions: `backend/features/interview/question_planning/prompts/techniques/` (zero-shot, few-shot, chain-of-thought, role prompting, self-critique). Pick one in Developer Settings.
 - Security guard: `backend/features/security_guard/` runs rule checks plus an optional LLM check on every Candidate text. All prompts also wrap Candidate text in tags as data.
 - Optional tasks covered: all model settings as controls, choice of model per step, Developer Settings kept separate from the Candidate's view, structured JSON output (Interviewer turns, Report, Questions), price display, Job Description input, and a full chatbot.

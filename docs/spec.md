@@ -12,8 +12,8 @@ A single-page Streamlit app where a **Candidate** runs a mock job **Interview** 
 
 - Project type: a learning project (Sprint 1, `115.md`), built to acceptable-product quality.
 - Aim for grading: all required items, plus at least 2 medium and 1 hard optional task.
-- In scope: one Interview flow (setup → interview → report), Developer Settings, Question Bank, security guard, cost display.
-- Out of scope for now: user accounts, saved history across sessions, voice, RAG/vector database, LangChain.
+- In scope: one Interview flow (setup → interview → report), Interview History with a Reports page, Developer Settings, Question Bank, security guard, cost display.
+- Out of scope for now: user accounts, voice, RAG/vector database, LangChain.
 
 ## 2. Users
 
@@ -29,13 +29,13 @@ The Candidate fills in the Setup before the Interview starts. It stays fixed for
 | Field | Values | Required | Limit |
 |---|---|---|---|
 | Job Title | Free text, e.g. "iOS" | Yes | 80 characters |
-| Interviewer Role | HR, Headhunter, Hiring manager, Technical interviewer | Yes (default HR) | |
+| Interviewer Role | HR, Headhunter, Hiring manager, Technical interviewer | Yes (default Technical interviewer) | |
 | Seniority Level | Junior, Mid, Senior | Yes (default Mid) | |
 | Question Difficulty | Easy, Medium, Hard. Independent of Seniority Level | Yes (default Medium) | |
 | Friendliness | Rude, Neutral, Friendly, Cooperative | Yes (default Neutral) | |
 | Question Count | 3 to 10 | Yes (default 5) | |
 | Job Description | Text | Yes | 8,000 characters |
-| Company Introduction | Text | Required only when the Interviewer Role is HR | 3,000 characters |
+| Company Introduction | Text | Shown and required only when the Interviewer Role is HR | 3,000 characters |
 | CV | PDF upload or pasted text | Yes | 2 MB file / 12,000 characters |
 
 Rules:
@@ -97,6 +97,18 @@ Rules:
 - For an unfinished Interview, the report judges only the Answers that were given.
 - The app clamps scores to their valid ranges and replaces an unknown verdict with "Not yet".
 
+### 5.1 Where reports are shown
+
+- When an Interview ends, the Interview page keeps the transcript and shows only a short message ("Interview finished successfully", or how it ended), a **View your report** link and **Start a new Interview**.
+- The **Reports** page lists the Interview History, newest first, labelled date · Job Title · Interviewer Role · status · score. The selected Interview's report, transcript and cost are shown below. The link from the Interview page selects its Interview through the address (`/reports?interview=<id>`), so a refresh keeps the selection.
+- A Finished Interview's report starts in the background the moment it ends, so it is usually ready when the Candidate opens it. Starting an Interview and writing a report run in the background, so switching pages never cancels them.
+
+### 5.2 Interview History
+
+- Every ended Interview is saved to `backend/features/interview_history/cache/history.json` (git-ignored), and saved again when its full report is ready.
+- Saved: setup choices, Job Description, Company Introduction, Questions, transcript, status, cost and report. **Never the CV.** A Full Report on Request made later from the history therefore judges fit against the Job Description only.
+- One file for everyone, with no accounts: fine for local use and demos, not for hosting several people (ADR 0002).
+
 ## 6. Question Bank
 
 - Seed Questions are JSON files in `backend/features/question_bank/seed/` (44 Questions to start). They are committed, reviewed and read-only. They were written from LLM knowledge, without web search (see `docs/research/web-search-options.md`).
@@ -116,7 +128,7 @@ Developer Settings are kept apart from the Candidate's view. For each step you c
 | Title Variants | `openai/gpt-5-nano` | **(default)** |
 | Security guard | `openai/gpt-5-nano`, temperature 0 | **(default)** |
 
-- The model pickers list the suggested models first (Jev Router, gpt-5-nano, gpt-5-mini, gpt-5, gpt-oss-120b), then every text model from OpenRouter's live `/models` list, with prices.
+- The model pickers list the suggested models first (Jev Router, gpt-5-nano, gpt-5-mini, Gemma 4 31B), then the other text models from `docs/available-models.md`, with prices. They are read from the local `backend/shared/llm/models.json`; opening the page downloads nothing.
 - **Prompt technique** for planning Questions: zero-shot, few-shot (the default), chain-of-thought, role prompting, or self-critique. Each one is its own system prompt file. This is the assignment's "5 system prompts" comparison.
 - The **LLM security check** can be switched on or off. The rule checks always run.
 - Jev Router is an auto-router with no fixed price. The app reads the real cost from each response instead.
@@ -161,7 +173,7 @@ Known gaps:
 
 | Requirement | Where |
 |---|---|
-| Call OpenRouter with a model from the allow-list | `backend/shared/llm/openrouter.py`; gpt-5-nano is used for planning, guard and variants, and gpt-5-mini / gpt-5 can be selected |
+| Call OpenRouter with a model from the allow-list | `backend/shared/llm/openrouter.py`; gpt-5-nano is used for planning, guard and variants, and gpt-5-mini can be selected |
 | At least 5 system prompts with different techniques | `backend/features/interview/question_planning/prompts/techniques/` (5 techniques) |
 | At least one security guard | `backend/features/security_guard/` plus the tagged prompts |
 | Front-end library | Streamlit |
@@ -172,7 +184,7 @@ Known gaps:
 | Medium #7: choice of LLMs | Model per step |
 | Medium #9: developer settings separate from user UX | Developer Settings page |
 | Hard #1: full chatbot | Interview page |
-| Hard #4: open-source LLM | gpt-oss-120b can be selected |
+| Hard #4: open-source LLM | Gemma 4 31B can be selected |
 | Hard #5: LLM-as-a-judge | Not started (section 12) |
 
 ## 12. Open items

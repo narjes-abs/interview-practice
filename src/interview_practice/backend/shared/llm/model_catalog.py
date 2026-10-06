@@ -1,10 +1,15 @@
-"""Live model list and prices from OpenRouter's public `/models` endpoint."""
+"""The models available to this project, with prices, read from the local `models.json`.
 
+Nothing is downloaded: the file is built from `docs/available-models.md` (the models our
+API key can use), with IDs and prices from the OpenRouter snapshot in `docs/research/`.
+"""
+
+import json
 from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
 
-import httpx
-
-from interview_practice.backend.shared.llm.openrouter import OPENROUTER_BASE_URL
+SAVED_MODELS = Path(__file__).with_name("models.json")
 
 
 @dataclass(frozen=True)
@@ -23,28 +28,8 @@ class ModelInfo:
         return f"${self.usd_per_1m_input:.2f} / ${self.usd_per_1m_output:.2f} per 1M tokens"
 
 
-def _per_million(value: object) -> float | None:
-    try:
-        price = float(value)
-    except (TypeError, ValueError):
-        return None
-    return None if price < 0 else price * 1_000_000  # OpenRouter uses -1 for "varies"
-
-
-def fetch_models(timeout_s: float = 10.0) -> list[ModelInfo]:
-    """Text-output models, sorted by id. Raises httpx.HTTPError when offline."""
-    response = httpx.get(f"{OPENROUTER_BASE_URL}/models", timeout=timeout_s)
-    response.raise_for_status()
-    models = []
-    for item in response.json().get("data", []):
-        outputs = (item.get("architecture") or {}).get("output_modalities") or ["text"]
-        if "text" not in outputs:
-            continue
-        pricing = item.get("pricing") or {}
-        models.append(ModelInfo(
-            id=item["id"],
-            name=item.get("name", item["id"]),
-            usd_per_1m_input=_per_million(pricing.get("prompt")),
-            usd_per_1m_output=_per_million(pricing.get("completion")),
-        ))
-    return sorted(models, key=lambda m: m.id)
+@cache
+def load_models(path: Path = SAVED_MODELS) -> tuple[ModelInfo, ...]:
+    """The available models, sorted by id."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return tuple(sorted((ModelInfo(**item) for item in data["models"]), key=lambda m: m.id))

@@ -89,6 +89,7 @@ def test_unknown_tone_is_rejected():
         components.field_html("<b>", "<script>x</script>"),
         components.section_title_html("<script>x</script>", "<i>"),
         components.swatch_html("<script>x</script>", "<b>", text_colour="<i>"),
+        components.steps_html(["<script>x</script>", "<b>"], done=1),
     ],
 )
 def test_components_escape_text(html):
@@ -113,3 +114,17 @@ def test_gauge_uses_primary_colour_and_rounded_ends():
 def test_gauge_clamps_and_hides_empty_bar():
     assert 'stroke-dasharray="100 100"' in _gauge_svg(150)
     assert "stroke-dasharray" not in _gauge_svg(0)
+
+
+def test_steps_tick_finished_steps_and_spin_the_current_one():
+    html = components.steps_html(["One", "Two", "Three"], done=1)
+    assert html.count("ds-step--done") == 1
+    assert html.count("ds-step--current") == 1
+    assert html.count("ds-step--pending") == 1
+    assert html.index("One") < html.index("Two") < html.index("Three")
+
+
+def test_steps_all_ticked_when_everything_is_done():
+    html = components.steps_html(["One", "Two"], done=2)
+    assert html.count("ds-step--done") == 2
+    assert "ds-step--current" not in html

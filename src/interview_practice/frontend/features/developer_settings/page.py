@@ -11,11 +11,6 @@ from interview_practice.frontend import state
 _EFFORTS = [None, "low", "medium", "high"]
 
 
-@st.cache_data(ttl=24 * 3600, show_spinner=False)
-def _catalog() -> dict[str, ModelInfo]:
-    return {m.id: m for m in state.service().available_models()}
-
-
 def _step_controls(step: Step, catalog: dict[str, ModelInfo]) -> None:
     settings = state.developer_settings()
     current = settings.for_step(step)
@@ -62,9 +57,7 @@ def render() -> None:
         with st.expander("Show the selected system prompt"):
             st.code(service.technique_prompt(settings.technique), language="markdown")
 
-    catalog = _catalog()
-    if not catalog:
-        st.warning("Could not load the live model list; showing suggested models only.")
+    catalog = {m.id: m for m in service.available_models()}
     left, right = st.columns(2, gap="medium")
     for i, step in enumerate(Step):
         with left if i % 2 == 0 else right:

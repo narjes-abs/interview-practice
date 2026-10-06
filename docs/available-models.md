@@ -151,4 +151,4 @@ Notes:
 - A `:free` suffix costs nothing, with rate limits.
 - Whisper, the embedding models, rerankers and Gemini TTS did not match by name in the chat-model list. They may use other endpoints, so check them before use.
 - "Jev" matched only `typesafe/jev-router` (an auto-router with no fixed price). Treat it with caution.
-- ⚠️ TEMPORARY: the snapshot file is a stand-in for pricing. Once the app fetches `/models` live (needed for the price-display feature), delete `docs/research/openrouter-models.snapshot.json` and this section.
+- The app never downloads the model list. Its pickers read `src/interview_practice/backend/shared/llm/models.json`, built from the tier lists above (text chat models only, plus Jev Router) with IDs and prices from the snapshot. When this list changes, update `models.json` too: copy the model's `id` and prices from the snapshot.

@@ -13,6 +13,7 @@ from interview_practice.backend.features.interview.question_planning.planner imp
 )
 from interview_practice.backend.features.interview_report import demo as report_demo
 from interview_practice.backend.features.interview_report.generator import PURPOSE as REPORT
+from interview_practice.backend.features.interview_history.store import InterviewHistory
 from interview_practice.backend.features.interview_setup.title_variants import (
     demo as title_variants_demo,
 )
@@ -38,9 +39,11 @@ DEMO_REPLIES = {
 
 def build_service(api_key: str | None, settings: DeveloperSettings,
                   llm: LLMClient | None = None,
-                  bank: QuestionBank | None = None) -> PracticeService:
+                  bank: QuestionBank | None = None,
+                  history: InterviewHistory | None = None) -> PracticeService:
     """Real OpenRouter models with a key, the scripted demo without one, or any
     injected `llm` (tests)."""
     demo = llm is None and not api_key
     client = llm or (DemoLLMClient(DEMO_REPLIES) if demo else OpenRouterClient(api_key))
-    return PracticeService(client, settings, bank or QuestionBank(), demo_mode=demo)
+    return PracticeService(client, settings, bank or QuestionBank(), history or InterviewHistory(),
+                           demo_mode=demo)

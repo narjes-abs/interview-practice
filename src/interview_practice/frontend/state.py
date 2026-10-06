@@ -11,7 +11,10 @@ from interview_practice.backend.api import (
     build_service,
 )
 
-_SETTINGS, _INTERVIEW = "developer_settings", "interview"
+from interview_practice.frontend.background_job import BackgroundJob
+
+_SETTINGS, _INTERVIEW, _START_JOB = "developer_settings", "interview", "start_job"
+_REPORT_JOBS = "report_jobs"
 
 
 def _api_key() -> str | None:
@@ -38,3 +41,21 @@ def interview() -> Interview | None:
 
 def set_interview(value: Interview | None) -> None:
     st.session_state[_INTERVIEW] = value
+
+
+def start_job() -> BackgroundJob | None:
+    """The background Start Interview, if one was launched."""
+    return st.session_state.get(_START_JOB)
+
+
+def set_start_job(value: BackgroundJob | None) -> None:
+    st.session_state[_START_JOB] = value
+
+
+def report_job(interview_id: str) -> BackgroundJob | None:
+    """The background full-report job for this Interview, if one was launched."""
+    return st.session_state.setdefault(_REPORT_JOBS, {}).get(interview_id)
+
+
+def set_report_job(interview_id: str, job: BackgroundJob) -> None:
+    st.session_state.setdefault(_REPORT_JOBS, {})[interview_id] = job

@@ -87,6 +87,27 @@ def swatch_html(name: str, colour: str, text_colour: str | None = None) -> str:
     )
 
 
+def steps_html(steps: Sequence[str], done: int, tokens: DesignTokens = LIGHT) -> str:
+    """A checklist of steps: the first `done` are ticked, the next one spins, the rest wait."""
+    success, primary = tokens.tone("success"), tokens.palette.primary
+    items = []
+    for i, step in enumerate(steps):
+        if i < done:
+            state = "done"
+            icon = (f'<span class="ds-step__icon" style="color:{success.text};'
+                    f'background:{success.background}">✓</span>')
+        elif i == done:
+            state = "current"
+            icon = (f'<span class="ds-step__icon ds-step__icon--spin" style="border-color:'
+                    f'{primary};border-top-color:transparent"></span>')
+        else:
+            state = "pending"
+            icon = '<span class="ds-step__icon ds-step__icon--empty"></span>'
+        items.append(f'<li class="ds-step ds-step--{state}">{icon}'
+                     f'<span class="ds-step__label">{escape(step)}</span></li>')
+    return f'<ol class="ds-steps">{"".join(items)}</ol>'
+
+
 # ---------- Streamlit wrappers ----------
 
 
@@ -121,6 +142,10 @@ def breadcrumb(*trail: str) -> None:
 
 def banner(title: str, subtitle: str = "", badge: str | None = None) -> None:
     st.html(banner_html(title, subtitle, badge))
+
+
+def steps(items: Sequence[str], done: int) -> None:
+    st.html(steps_html(items, done))
 
 
 def info_field(label: str, value: str) -> None:

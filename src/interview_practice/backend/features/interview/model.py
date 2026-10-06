@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING
+from uuid import uuid4
 
 from interview_practice.backend.features.interview_setup.setup import InterviewSetup
 from interview_practice.backend.shared.llm.client import UsageLedger
@@ -53,6 +54,8 @@ class Interview:
     end_reason: str = ""
     usage: UsageLedger = field(default_factory=UsageLedger)
     full_report: InterviewReport | None = None
+    id: str = field(default_factory=lambda: uuid4().hex[:12])
+    ended_at: str = ""  # ISO time, set when the Interview is saved to the history
 
     @property
     def is_over(self) -> bool:

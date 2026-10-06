@@ -25,3 +25,6 @@ gatherUsageStats = false
 
 [server]
 maxUploadSize = 2
+# Rerun open pages when a file is saved, so code edits show without a server restart.
+# (A plain browser refresh alone does not reload changed modules.)
+runOnSave = true

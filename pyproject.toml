@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Mock job interviews against an AI interviewer, with a report at the end."
 requires-python = ">=3.12"
 dependencies = [
-    "httpx>=0.28.1",
+    "httpx2>=2.13.1",
     "openai>=3.24.0",
     "pypdf>=6.19.0",
     "streamlit>=1.65.0",

@@ -86,7 +86,7 @@ The text of the job posting the Candidate is preparing for; required for every I
 _Avoid_: JD, posting, vacancy
 
 **Company Introduction**:
-A description of the hiring company; required when the Interviewer Role is HR, optional otherwise.
+A description of the hiring company; asked for, and required, only when the Interviewer Role is HR.
 _Avoid_: Company info, about us
 
 **CV**:
@@ -114,6 +114,10 @@ The short form of the Interview Report, given by default when an Interview is Ab
 
 **Full Report on Request**:
 A full Interview Report covering the Answers given in an Abandoned or Ended by Interviewer Interview; produced only when the Candidate asks for it.
+
+**Interview History**:
+Every ended Interview (Finished, Abandoned or Ended by Interviewer) with its transcript and Interview Report, saved on disk without the CV. Shown on the Reports page, newest first.
+_Avoid_: Log, archive, past sessions
 
 ### Models
 

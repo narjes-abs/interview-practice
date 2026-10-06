@@ -65,6 +65,8 @@ def _components() -> None:
                  lambda: ds.info_field("Label", "Value"))
         _example("Breadcrumb", "ds.breadcrumb(*trail)",
                  lambda: ds.breadcrumb("Parent", "Current"))
+        _example("Steps", "ds.steps(items, done)",
+                 lambda: ds.steps(["Done step", "Current step", "Next step"], done=1))
 
     with right:
         _example("Score gauge", "ds.score_gauge(score, maximum)",

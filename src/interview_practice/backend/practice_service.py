@@ -8,13 +8,12 @@ the Report Model are all inside.
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
-import httpx
-
 from interview_practice.backend.features.developer_settings.settings import (
     DeveloperSettings,
     Step,
 )
 from interview_practice.backend.features.interview.engine import InterviewEngine, TurnOutcome
+from interview_practice.backend.features.interview_history.store import InterviewHistory
 from interview_practice.backend.features.interview.model import Interview, InterviewStatus
 from interview_practice.backend.features.interview.question_planning.planner import (
     plan_questions,
@@ -39,10 +38,14 @@ from interview_practice.backend.features.interview_setup.title_variants.suggest 
 from interview_practice.backend.features.question_bank.store import QuestionBank
 from interview_practice.backend.features.security_guard.guard import InputGuard
 from interview_practice.backend.shared.llm.client import LLMClient, LLMResponse
-from interview_practice.backend.shared.llm.model_catalog import ModelInfo, fetch_models
+from interview_practice.backend.shared.llm.model_catalog import ModelInfo, load_models
 from interview_practice.backend.shared.prompting.json_output import JSONOutputError
 
 Progress = Callable[[str], None]
+
+# What start_interview reports to `on_progress`, in order.
+START_STEPS = ("Checking your documents", "Understanding the Job Title",
+               "Preparing the Questions")
 
 
 class SetupRejected(ValueError):
@@ -59,10 +62,10 @@ class ReportError(RuntimeError):
 
 class PracticeService:
     def __init__(self, llm: LLMClient, settings: DeveloperSettings, bank: QuestionBank,
-                 demo_mode: bool, limits: InputLimits = InputLimits(),
-                 catalog: Callable[[], list[ModelInfo]] = fetch_models):
-        self._llm, self._settings, self._bank = llm, settings, bank
-        self._limits, self._catalog = limits, catalog
+                 history: InterviewHistory, demo_mode: bool,
+                 limits: InputLimits = InputLimits()):
+        self._llm, self._settings, self._bank, self._history = llm, settings, bank, history
+        self._limits = limits
         self.demo_mode = demo_mode
 
     # ---------- configuration ----------
@@ -75,12 +78,10 @@ class PracticeService:
     def limits(self) -> InputLimits:
         return self._limits
 
-    def available_models(self) -> list[ModelInfo]:
-        """The live model list with prices; empty when OpenRouter can't be reached."""
-        try:
-            return self._catalog()
-        except httpx.HTTPError:
-            return []
+    @staticmethod
+    def available_models() -> tuple[ModelInfo, ...]:
+        """The models our API key can use, with prices (from a local file, no download)."""
+        return load_models()
 
     @staticmethod
     def technique_prompt(technique: PromptTechnique) -> str:
@@ -102,16 +103,16 @@ class PracticeService:
             raise SetupRejected(problems)
         calls: list[tuple[str, LLMResponse]] = []
 
-        on_progress("Checking your documents")
+        on_progress(START_STEPS[0])
         self._guard_documents(setup, calls)
 
-        on_progress("Understanding the Job Title")
+        on_progress(START_STEPS[1])
         setup.title_variants, response = suggest_title_variants(
             setup.job_title, self._llm, self._settings.for_step(Step.TITLE_VARIANTS))
         if response:
             calls.append(("title_variants", response))
 
-        on_progress("Preparing the Questions")
+        on_progress(START_STEPS[2])
         technique = self._settings.technique
         examples = self._bank.find(setup.role, setup.seniority, setup.difficulty,
                                    setup.job_titles_text)
@@ -126,10 +127,23 @@ class PracticeService:
         return interview
 
     def answer(self, interview: Interview, text: str) -> TurnOutcome:
-        return self._engine().answer(interview, text)
+        outcome = self._engine().answer(interview, text)
+        if interview.is_over:
+            self._history.save(interview)
+        return outcome
 
     def abandon(self, interview: Interview) -> None:
         self._engine().abandon(interview)
+        self._history.save(interview)
+
+    # ---------- history ----------
+
+    def past_interviews(self) -> list[Interview]:
+        """Every ended Interview, newest first (saved without the CV)."""
+        return self._history.all()
+
+    def past_interview(self, interview_id: str) -> Interview | None:
+        return self._history.get(interview_id)
 
     # ---------- reports ----------
 
@@ -152,6 +166,7 @@ class PracticeService:
         except JSONOutputError as error:
             raise ReportError("The Report Model did not return a readable report.") from error
         interview.setup.forget_cv()
+        self._history.save(interview)
         return interview.full_report
 
     # ---------- internals ----------

@@ -12,12 +12,18 @@ class OpenRouterClient:
     """
 
     def __init__(self, api_key: str, app_name: str = "Interview Practice"):
-        from openai import OpenAI
+        import httpx2  # the HTTP library the openai SDK is built on
+        from openai import DefaultHttpxClient, OpenAI
 
+        # IPv4 only: on networks with a broken IPv6 route, the client waits out the whole
+        # connect timeout on the IPv6 address before trying IPv4 (measured locally: 10 s
+        # per call instead of 0.1 s). OpenRouter is reachable over IPv4 everywhere.
+        ipv4 = httpx2.HTTPTransport(local_address="0.0.0.0")
         self._client = OpenAI(
             base_url=OPENROUTER_BASE_URL,
             api_key=api_key,
             default_headers={"X-Title": app_name},
+            http_client=DefaultHttpxClient(transport=ipv4),
         )
 
     def complete(self, messages: list[ChatMessage], settings: LLMSettings,

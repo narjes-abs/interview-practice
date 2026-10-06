@@ -1,4 +1,7 @@
-"""Interview Report view: renders whatever report the backend says to show."""
+"""Reports page: the Interview History, and the report of the selected Interview.
+
+The Interview page links here with `?interview=<id>`, which selects that Interview.
+"""
 
 import streamlit as st
 
@@ -9,10 +12,11 @@ from interview_practice.backend.api import (
     InterviewReport,
     InterviewStatus,
     PracticeService,
-    ReportError,
+    Speaker,
 )
 from interview_practice.frontend import design_system as ds
 from interview_practice.frontend import state
+from interview_practice.frontend.background_job import BackgroundJob
 
 _STATUS_TONE = {
     InterviewStatus.FINISHED: "success",
@@ -20,24 +24,27 @@ _STATUS_TONE = {
     InterviewStatus.ENDED_BY_INTERVIEWER: "danger",
 }
 _VERDICT_TONE = {"Ready": "success", "Almost": "warning", "Not yet": "danger"}
+_QUERY_KEY = "interview"
 
 
-def _brief(service: PracticeService, interview: Interview, brief: BriefReport) -> None:
+def _label(interview: Interview) -> str:
+    when = interview.ended_at.replace("T", " ")[:16]
+    score = f" · {interview.full_report.overall_score}/100" if interview.full_report else ""
+    return (f"{when} · {interview.setup.job_title} · {interview.setup.role} · "
+            f"{interview.status}{score}")
+
+
+def _brief(brief: BriefReport) -> bool:
+    """Shows the Brief Report; returns True when the full report is requested."""
     with ds.card("brief-report"):
         ds.section_title("Brief Report")
-        ds.badge(brief.status, _STATUS_TONE.get(interview.status, "neutral"))
         ds.stat_tile(brief.answered, "Questions answered", f"/{brief.total}")
         if brief.reason:
             st.markdown(f"**The Interviewer's reason:** {brief.reason}")
-        if brief.answered and st.button("Generate full report", type="primary",
-                                        help="Uses the Report Model, so it costs credits."):
-            with st.spinner("Writing your Interview Report…"):
-                try:
-                    service.request_full_report(interview)
-                except ReportError as error:
-                    st.error(f"{error} Please try again.")
-                    return
-            st.rerun()
+        return bool(brief.answered) and st.button(
+            "Generate full report", type="primary",
+            help="Uses the Report Model, so it costs credits. The CV is not kept after "
+                 "the Interview, so 'Fit to job & CV' judges the Job Description only.")
 
 
 def _full(report: InterviewReport) -> None:
@@ -68,21 +75,80 @@ def _full(report: InterviewReport) -> None:
     st.caption(f"Report by {report.model} · ${report.cost_usd:.4f}")
 
 
-def render(interview: Interview) -> None:
-    st.write("")
+@st.fragment(run_every=0.5)
+def _writing(interview_id: str) -> None:
+    """Shown while the report is written in the background; reruns the page when done."""
+    job = state.report_job(interview_id)
+    if job is None or job.finished:
+        st.rerun(scope="app")
+    with ds.card("report-writing"):
+        ds.section_title("Writing your Interview Report…")
+        ds.steps(["The Report Model is reading your Answers"], done=0)
+
+
+def _launch_report(service: PracticeService, interview: Interview) -> None:
+    state.set_report_job(interview.id, BackgroundJob.launch(
+        lambda _: service.request_full_report(interview)))
+    st.rerun()
+
+
+def _report(service: PracticeService, interview: Interview) -> None:
+    job = state.report_job(interview.id)
+    if interview.full_report:
+        _full(interview.full_report)
+    elif job is not None and job.running:
+        _writing(interview.id)
+    elif job is not None and job.error is not None:
+        st.error(f"{job.error} Please try again.")
+        if st.button("Try again", type="primary"):
+            _launch_report(service, interview)
+    elif interview.status is InterviewStatus.FINISHED:
+        _launch_report(service, interview)  # a Finished Interview always gets its report
+    elif _brief(service.report(interview)):
+        _launch_report(service, interview)
+
+
+def _transcript(interview: Interview) -> None:
+    with st.expander("Transcript"):
+        for turn in interview.turns:
+            is_interviewer = turn.speaker is Speaker.INTERVIEWER
+            with st.chat_message("assistant" if is_interviewer else "user",
+                                 avatar="🎙️" if is_interviewer else "🙂"):
+                st.markdown(turn.text)
+
+
+def render() -> None:
     service = state.service()
-    try:
-        with st.spinner("Writing your Interview Report…"):
-            report = service.report(interview)
-    except ReportError as error:
-        st.error(f"{error} Please try again.")
-        report = None
-    if isinstance(report, InterviewReport):
-        _full(report)
-    elif isinstance(report, BriefReport):
-        _brief(service, interview, report)
+    ds.breadcrumb("Practice", "Reports")
+    ds.banner("Your Interview Reports", "Every Interview you finished or ended, newest first.")
+    st.write("")
+
+    past = service.past_interviews()
+    if not past:
+        st.info("No Interviews yet. Your report appears here once an Interview ends.")
+        return
+
+    by_id = {i.id: i for i in past}
+    wanted = st.query_params.get(_QUERY_KEY)
+    selected_id = st.selectbox(
+        "Interview", list(by_id), index=list(by_id).index(wanted) if wanted in by_id else 0,
+        format_func=lambda i: _label(by_id[i]))
+    if st.query_params.get(_QUERY_KEY) != selected_id:
+        st.query_params[_QUERY_KEY] = selected_id  # a refresh keeps the selection
+
+    # The live Interview of this session still has the CV; a saved one never does.
+    current = state.interview()
+    interview = current if current is not None and current.id == selected_id \
+        else by_id[selected_id]
+
+    setup = interview.setup
+    with ds.card("report-header"):
+        ds.section_title(setup.job_title)
+        ds.badge(interview.status, _STATUS_TONE.get(interview.status, "neutral"))
+        st.caption(f"{setup.role} · {setup.seniority} · {setup.difficulty} · "
+                   f"{setup.friendliness} · {interview.answered_count} of "
+                   f"{len(interview.questions)} Questions answered")
+    _report(service, interview)
+    _transcript(interview)
     st.caption(f"Total cost of this Interview: ${interview.usage.total_cost_usd:.4f} · "
                f"{interview.usage.total_tokens:,} tokens")
-    if st.button("Start a new Interview"):
-        state.set_interview(None)
-        st.rerun()

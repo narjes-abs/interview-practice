@@ -49,6 +49,7 @@ Import them with `from interview_practice.frontend import design_system as ds`.
 | Info field | `ds.info_field(label, value)` | A read-only setting |
 | Section title | `ds.section_title(text, hint)` | |
 | Breadcrumb | `ds.breadcrumb(*trail)` | |
+| Steps | `ds.steps(items, done)` | Progress checklist: the first `done` items get a green tick, the next one a spinner, the rest are greyed out |
 | Score gauge | `ds.score_gauge(score, maximum)` | SVG semicircle with rounded ends |
 | Required label | `st.text_input(ds.required("Job Title"))` | Adds a red star to any widget label |
 | Messages | `st.error` / `st.warning` / `st.info` / `st.success` | Streamlit alerts; red, yellow and green are set to the danger, warning and success tones in `config.toml` |

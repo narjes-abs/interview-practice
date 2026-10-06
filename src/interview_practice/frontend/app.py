@@ -16,10 +16,15 @@ from interview_practice.frontend import state
 from interview_practice.frontend.design_system import apply_theme, gallery
 from interview_practice.frontend.features.developer_settings import page as developer_settings_page
 from interview_practice.frontend.features.interview import page as interview_page
+from interview_practice.frontend.features.interview_report import page as reports_page_module
 from interview_practice.frontend.features.interview_setup import page as setup_page
 
 st.set_page_config(page_title="Interview Practice", page_icon="🎯", layout="wide")
 apply_theme()
+
+
+reports_page = st.Page(reports_page_module.render, title="Reports", icon=":material/assessment:",
+                       url_path="reports")
 
 
 def interview() -> None:
@@ -27,7 +32,7 @@ def interview() -> None:
     if current is None:
         setup_page.render()
     else:
-        interview_page.render(current)
+        interview_page.render(current, reports_page)
 
 
 navigation = st.navigation(
@@ -35,6 +40,7 @@ navigation = st.navigation(
         "Practice": [
             st.Page(interview, title="Interview", icon=":material/record_voice_over:",
                     url_path="interview", default=True),
+            reports_page,
         ],
         "Developer": [
             st.Page(developer_settings_page.render, title="Developer Settings",

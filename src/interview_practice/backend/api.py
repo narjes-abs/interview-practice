@@ -38,6 +38,7 @@ from interview_practice.backend.features.interview_setup.setup import (
     SeniorityLevel,
 )
 from interview_practice.backend.practice_service import (
+    START_STEPS,
     PracticeService,
     ReportError,
     SetupRejected,
@@ -48,6 +49,7 @@ from interview_practice.backend.shared.llm.model_catalog import ModelInfo
 __all__ = [
     "INDICATORS",
     "QUESTION_COUNT_RANGE",
+    "START_STEPS",
     "SUGGESTED_MODELS",
     "BriefReport",
     "CVReadError",
