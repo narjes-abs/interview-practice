@@ -11,6 +11,10 @@ from interview_practice.backend.features.interview_report.model import (
 from interview_practice.backend.shared.llm.client import ChatMessage, LLMClient, LLMSettings
 from interview_practice.backend.shared.prompting.json_output import parse_json_object
 from interview_practice.backend.shared.prompting.library import PromptFolder
+from interview_practice.backend.shared.prompting.techniques import (
+    PromptTechnique,
+    build_system_prompt,
+)
 
 PURPOSE = "report"
 PROMPTS = PromptFolder.beside(__file__)
@@ -38,7 +42,8 @@ def _strings(value: object, limit: int) -> list[str]:
     return [str(v).strip() for v in value if str(v).strip()][:limit]
 
 
-def full_report(interview: Interview, llm: LLMClient, settings: LLMSettings) -> InterviewReport:
+def full_report(interview: Interview, llm: LLMClient, settings: LLMSettings,
+                technique: PromptTechnique = PromptTechnique.ZERO_SHOT) -> InterviewReport:
     setup = interview.setup
     user = PROMPTS.render(
         "user",
@@ -56,7 +61,8 @@ def full_report(interview: Interview, llm: LLMClient, settings: LLMSettings) -> 
         transcript=interview.transcript(),
     )
     response = llm.complete(
-        [ChatMessage("system", PROMPTS.raw("system")), ChatMessage("user", user)],
+        [ChatMessage("system", build_system_prompt(PROMPTS, technique)),
+         ChatMessage("user", user)],
         settings, PURPOSE,
     )
     interview.usage.record("report", response)

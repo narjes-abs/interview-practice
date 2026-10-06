@@ -18,6 +18,7 @@ from interview_practice.backend.features.interview.rules import (
 from interview_practice.backend.features.interview_setup.setup import InputLimits, InterviewSetup
 from interview_practice.backend.features.security_guard.guard import InputGuard
 from interview_practice.backend.shared.llm.client import LLMClient, LLMSettings
+from interview_practice.backend.shared.prompting.techniques import PromptTechnique
 
 
 @dataclass(frozen=True)
@@ -28,8 +29,10 @@ class TurnOutcome:
 
 class InterviewEngine:
     def __init__(self, llm: LLMClient, settings: LLMSettings, guard: InputGuard,
-                 limits: InputLimits = InputLimits()):
+                 limits: InputLimits = InputLimits(),
+                 technique: PromptTechnique = PromptTechnique.ZERO_SHOT):
         self._llm, self._settings, self._guard, self._limits = llm, settings, guard, limits
+        self._technique = technique
 
     def start(self, setup: InterviewSetup, questions: list[PlannedQuestion]) -> Interview:
         interview = Interview(setup=setup, questions=questions)
@@ -54,7 +57,7 @@ class InterviewEngine:
 
         friendliness = interview.setup.friendliness
         allowed = allowed_actions(friendliness, interview.follow_up_used)
-        proposal = turn.propose(interview, allowed, self._llm, self._settings)
+        proposal = turn.propose(interview, allowed, self._llm, self._settings, self._technique)
         interview.usage.record("interviewer", proposal.response)
         if proposal.poor:
             interview.poor_answers += 1

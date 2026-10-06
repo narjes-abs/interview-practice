@@ -1,37 +1,131 @@
-"""Developer Settings page: models and LLM settings per step, prompt technique, guard."""
+"""Developer Settings page: pick a step, then set its model, LLM settings, prompt technique
+and system prompt in one box; plus the LLM security check."""
 
+from collections.abc import Callable
 from dataclasses import replace
 
 import streamlit as st
 
-from interview_practice.backend.api import SUGGESTED_MODELS, ModelInfo, PromptTechnique, Step
+from interview_practice.backend.api import (
+    SUGGESTED_MODELS,
+    ModelInfo,
+    PracticeService,
+    PromptError,
+    PromptTechnique,
+    Step,
+    StepPrompt,
+)
 from interview_practice.frontend import design_system as ds
 from interview_practice.frontend import state
 
 _EFFORTS = [None, "low", "medium", "high"]
 
 
-def _step_controls(step: Step, catalog: dict[str, ModelInfo]) -> None:
+def _message(key: str, tone: str, text: str) -> None:
+    st.session_state[f"{key}-message"] = (tone, text)
+
+
+def _show_message(key: str) -> None:
+    message = st.session_state.pop(f"{key}-message", None)
+    if message:
+        tone, text = message
+        # Escape "$": Streamlit reads text between two "$" as a math formula.
+        (st.success if tone == "success" else st.error)(text.replace("$", r"\$"))
+
+
+def _save(save: Callable[[str], None], key: str, where: str) -> None:
+    try:
+        save(st.session_state[key])
+    except PromptError as error:
+        _message(key, "error", str(error))
+        return
+    _message(key, "success", f"Saved {where}. The next request uses it.")
+
+
+def _discard(key: str, saved_text: str) -> None:
+    st.session_state[key] = saved_text
+
+
+def _reset(service: PracticeService, step: Step, technique: PromptTechnique, key: str) -> None:
+    service.reset_prompt(step, technique)
+    st.session_state.pop(key, None)  # reload the default prompt
+    _message(key, "success", "Back to the default prompt.")
+
+
+def _editor(prompt: StepPrompt, key: str, save: Callable[[str], None], where: str,
+            reset: Callable[[], None] | None = None) -> None:
+    """A text box with Save and Discard changes (and Reset to default when given)."""
+    st.caption("From " + " + ".join(f"`{path}`" for path in prompt.sources))
+    st.session_state.setdefault(key, prompt.text)
+    text = st.text_area(prompt.label, key=key, height=320, label_visibility="collapsed")
+    changed = text != prompt.text
+    a, b, c = st.columns(3)
+    a.button("Save", type="primary", disabled=not changed, key=f"{key}-save",
+             on_click=_save, args=(save, key, where), use_container_width=True)
+    b.button("Discard changes", disabled=not changed, key=f"{key}-discard",
+             on_click=_discard, args=(key, prompt.text), use_container_width=True)
+    if reset is not None:
+        c.button("Reset to default", key=f"{key}-reset", on_click=reset,
+                 use_container_width=True, help="Deletes this step's own version.")
+    _show_message(key)
+
+
+def _settings_fields(step: Step, catalog: dict[str, ModelInfo]) -> None:
     settings = state.developer_settings()
     current = settings.for_step(step)
-    with ds.card(f"step-{step.name.lower()}"):
-        ds.section_title(step.value, hint=step.help)
-        model = st.selectbox(
-            "Model", list(dict.fromkeys([current.model, *SUGGESTED_MODELS, *catalog])),
-            key=f"model-{step.name}",
-            format_func=lambda m: f"{m}  ·  {catalog[m].price_label}" if m in catalog else m,
-        )
-        a, b = st.columns(2)
-        temperature = a.slider("Temperature", 0.0, 2.0, current.temperature, 0.1,
-                               key=f"temp-{step.name}")
-        top_p = b.slider("Top P", 0.0, 1.0, current.top_p, 0.05, key=f"top-p-{step.name}")
-        c, d = st.columns(2)
-        max_tokens = c.number_input("Max tokens", 100, 32_000, current.max_tokens, 100,
-                                    key=f"max-{step.name}")
-        effort = d.selectbox("Reasoning effort", _EFFORTS, _EFFORTS.index(current.reasoning_effort),
-                             format_func=lambda e: e or "model default", key=f"effort-{step.name}")
+    model = st.selectbox(
+        "Model", list(dict.fromkeys([current.model, *SUGGESTED_MODELS, *catalog])),
+        key=f"model-{step.name}",
+        format_func=lambda m: f"{m}  ·  {catalog[m].price_label}" if m in catalog else m,
+    )
+    a, b = st.columns(2)
+    temperature = a.slider("Temperature", 0.0, 2.0, current.temperature, 0.1,
+                           key=f"temp-{step.name}")
+    top_p = b.slider("Top P", 0.0, 1.0, current.top_p, 0.05, key=f"top-p-{step.name}")
+    c, d = st.columns(2)
+    max_tokens = c.number_input("Max tokens", 100, 32_000, current.max_tokens, 100,
+                                key=f"max-{step.name}")
+    effort = d.selectbox("Reasoning effort", _EFFORTS, _EFFORTS.index(current.reasoning_effort),
+                         format_func=lambda e: e or "model default", key=f"effort-{step.name}")
     settings.steps[step] = replace(current, model=model, temperature=temperature, top_p=top_p,
                                    max_tokens=int(max_tokens), reasoning_effort=effort)
+
+
+def _prompt_editor(service: PracticeService, step: Step) -> None:
+    """Pick the step's technique and see (and edit) the exact system prompt it sends."""
+    settings = state.developer_settings()
+    techniques = list(PromptTechnique)
+    technique = st.selectbox(
+        "Prompt technique", techniques, techniques.index(settings.technique_for(step)),
+        format_func=lambda t: t.label, key=f"technique-{step.name}",
+        help="The technique this step uses. Below is the full system prompt it sends.")
+    settings.techniques[step] = technique
+    prompt = service.step_prompt(step, technique)
+    if prompt.own:
+        st.caption("**This step's own version** for this technique.")
+    else:
+        st.caption("**Default:** built from the files below. Saving keeps your text as this "
+                   "step's own version for this technique; other steps are not affected.")
+    _editor(prompt, f"prompt-{step.name}-{technique.value}",
+            save=lambda text: service.save_prompt(step, technique, text),
+            where=f"as the {step.value} prompt for {technique.label}",
+            reset=(lambda: _reset(service, step, technique,
+                                  f"prompt-{step.name}-{technique.value}"))
+            if prompt.own else None)
+    if step is Step.INTERVIEWER:
+        _friendliness_editor(service)
+
+
+def _friendliness_editor(service: PracticeService) -> None:
+    """The behaviour rules per Friendliness, inserted where the prompt says
+    `$friendliness_rules`."""
+    with st.expander("Friendliness styles"):
+        prompts = service.friendliness_prompts()
+        style = st.selectbox("Style", list(prompts), format_func=lambda f: f.value,
+                             key="friendliness-style")
+        _editor(prompts[style], f"friendliness-{style.value}",
+                save=lambda text: service.save_friendliness_prompt(style, text),
+                where="to its file")
 
 
 def render() -> None:
@@ -45,20 +139,18 @@ def render() -> None:
 
     settings = state.developer_settings()
     with ds.card("general"):
-        ds.section_title("Prompting and safety")
-        settings.technique = st.selectbox(
-            "Question planning technique", list(PromptTechnique),
-            index=list(PromptTechnique).index(settings.technique), format_func=lambda t: t.label,
-            help="Five system prompts with different techniques, for comparison.",
-        )
+        ds.section_title("Safety")
         settings.use_llm_guard = st.toggle(
             "LLM security check", settings.use_llm_guard,
             help="Rule checks always run. This adds a model check of every Candidate text.")
-        with st.expander("Show the selected system prompt"):
-            st.code(service.technique_prompt(settings.technique), language="markdown")
 
     catalog = {m.id: m for m in service.available_models()}
-    left, right = st.columns(2, gap="medium")
-    for i, step in enumerate(Step):
-        with left if i % 2 == 0 else right:
-            _step_controls(step, catalog)
+    with ds.card("step-settings"):
+        ds.section_title("Step settings", hint="choose a step, then set it")
+        step = st.selectbox("Step", list(Step), format_func=lambda s: s.value, key="dev-step")
+        st.caption(step.help)
+        left, right = st.columns([5, 7], gap="large")
+        with left:
+            _settings_fields(step, catalog)
+        with right:
+            _prompt_editor(service, step)

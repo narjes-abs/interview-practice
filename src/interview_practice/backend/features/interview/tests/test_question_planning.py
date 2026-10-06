@@ -5,8 +5,10 @@ from interview_practice.backend.features.interview.question_planning.planner imp
     PROMPTS,
     plan_questions,
 )
-from interview_practice.backend.features.interview.question_planning.techniques import (
+from interview_practice.backend.shared.prompting.techniques import (
     PromptTechnique,
+    build_system_prompt,
+    has_own_version,
 )
 from interview_practice.backend.tests.support import demo_service, make_setup
 
@@ -19,5 +21,12 @@ def test_every_technique_plans_the_requested_number(technique, tmp_path):
     assert len(plan.questions) == 4
 
 
-def test_there_is_one_prompt_file_per_technique():
-    assert {f"techniques/{t.value}" for t in PromptTechnique} <= set(PROMPTS.names())
+def test_zero_shot_is_the_plain_planning_prompt():
+    assert build_system_prompt(PROMPTS, PromptTechnique.ZERO_SHOT) == PROMPTS.raw("system").strip()
+
+
+def test_planning_keeps_its_own_version_of_every_other_technique():
+    """The assignment compares five different system prompts for planning Questions."""
+    others = [t for t in PromptTechnique if t is not PromptTechnique.ZERO_SHOT]
+    assert all(has_own_version(PROMPTS, t) for t in others)
+    assert len({build_system_prompt(PROMPTS, t) for t in PromptTechnique}) == 5

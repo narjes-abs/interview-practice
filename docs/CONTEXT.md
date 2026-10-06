@@ -125,6 +125,10 @@ _Avoid_: Log, archive, past sessions
 The choices kept apart from the Interview Setup and hidden from the Candidate: which models run each step, their LLM settings, and the prompts.
 _Avoid_: Admin panel, advanced settings
 
+**Prompt Technique**:
+How a step's system prompt asks the model to work: zero-shot, few-shot, chain-of-thought, role prompting or self-critique. Chosen per step; by default added to the step prompt as a short **Technique Add-on** shared by all steps. A step can keep its own version of the whole prompt for a technique.
+_Avoid_: Prompt style, prompt mode
+
 **Interviewer Model**:
 The LLM that plays the Interviewer.
 

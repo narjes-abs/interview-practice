@@ -118,7 +118,7 @@ Rules:
 
 ## 7. Developer Settings and models
 
-Developer Settings are kept apart from the Candidate's view. For each step you can set the model, temperature, top P, max tokens and reasoning effort.
+Developer Settings are kept apart from the Candidate's view. One **Step settings** box holds everything: pick a step from the dropdown, then set its model, temperature, top P, max tokens, reasoning effort, prompt technique and system prompt. Each step keeps its own values.
 
 | Step | Default model | Why |
 |---|---|---|
@@ -129,8 +129,13 @@ Developer Settings are kept apart from the Candidate's view. For each step you c
 | Security guard | `openai/gpt-5-nano`, temperature 0 | **(default)** |
 
 - The model pickers list the suggested models first (Jev Router, gpt-5-nano, gpt-5-mini, Gemma 4 31B), then the other text models from `docs/available-models.md`, with prices. They are read from the local `backend/shared/llm/models.json`; opening the page downloads nothing.
-- **Prompt technique** for planning Questions: zero-shot, few-shot (the default), chain-of-thought, role prompting, or self-critique. Each one is its own system prompt file. This is the assignment's "5 system prompts" comparison.
+- **Prompt technique, per step:** zero-shot, few-shot, chain-of-thought, role prompting or self-critique. Defaults: few-shot for Question planning, zero-shot (the plain step prompt) for every other step. One reusable builder (`backend/shared/prompting/techniques.py`) makes every step's system prompt the same way:
+  - the step's own `prompts/system.md`, plus
+  - the technique **add-on**: a short block shared by all steps (`backend/shared/prompting/prompts/techniques/`), plus
+  - for few-shot, the step's own `prompts/examples.md`.
+  A step that needs a different prompt for a technique keeps its **own version**: the whole prompt in its `prompts/techniques/<technique>.md`, used for that step and technique only. Question planning keeps its own version of four techniques, so it still has five different system prompts for the assignment's comparison.
 - The **LLM security check** can be switched on or off. The rule checks always run.
+- **Editable system prompts.** Picking a **Prompt technique** sets it for the selected step and shows the full system prompt that step sends with it, with the file(s) it comes from. **Save** keeps the text as the step's own version for that technique (other steps and techniques are not affected) and the next request uses it; **Reset to default** deletes the own version; **Discard changes** drops unsaved edits; git keeps the history. Save is refused if the `$placeholders` the code fills in were removed or new ones added. For the Interviewer, a separate **Friendliness styles** section edits the four behaviour files inserted at `$friendliness_rules`. The user/turn templates stay read-only.
 - Jev Router is an auto-router with no fixed price. The app reads the real cost from each response instead.
 
 ## 8. Security and privacy
@@ -174,7 +179,7 @@ Known gaps:
 | Requirement | Where |
 |---|---|
 | Call OpenRouter with a model from the allow-list | `backend/shared/llm/openrouter.py`; gpt-5-nano is used for planning, guard and variants, and gpt-5-mini can be selected |
-| At least 5 system prompts with different techniques | `backend/features/interview/question_planning/prompts/techniques/` (5 techniques) |
+| At least 5 system prompts with different techniques | Question planning: `system.md` + its own add-ons in `question_planning/prompts/techniques/` (5 different prompts); every other step can use the same 5 techniques |
 | At least one security guard | `backend/features/security_guard/` plus the tagged prompts |
 | Front-end library | Streamlit |
 | Medium #1: all model settings as controls | Developer Settings |

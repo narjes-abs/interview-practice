@@ -7,6 +7,8 @@ the Report Model are all inside.
 
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from pathlib import Path
 
 from interview_practice.backend.features.developer_settings.settings import (
     DeveloperSettings,
@@ -15,13 +17,12 @@ from interview_practice.backend.features.developer_settings.settings import (
 from interview_practice.backend.features.interview.engine import InterviewEngine, TurnOutcome
 from interview_practice.backend.features.interview_history.store import InterviewHistory
 from interview_practice.backend.features.interview.model import Interview, InterviewStatus
+from interview_practice.backend.features.interview.interviewer import turn as interviewer
+from interview_practice.backend.features.interview.question_planning import planner
 from interview_practice.backend.features.interview.question_planning.planner import (
     plan_questions,
-    system_prompt,
 )
-from interview_practice.backend.features.interview.question_planning.techniques import (
-    PromptTechnique,
-)
+from interview_practice.backend.features.interview_report import generator as report
 from interview_practice.backend.features.interview_report.generator import (
     brief_report,
     full_report,
@@ -31,15 +32,34 @@ from interview_practice.backend.features.interview_report.model import (
     InterviewReport,
 )
 from interview_practice.backend.features.interview_setup.cv_reader import read_cv_pdf
-from interview_practice.backend.features.interview_setup.setup import InputLimits, InterviewSetup
+from interview_practice.backend.features.interview_setup.setup import (
+    Friendliness,
+    InputLimits,
+    InterviewSetup,
+)
+from interview_practice.backend.features.interview_setup.title_variants import (
+    suggest as title_variants,
+)
 from interview_practice.backend.features.interview_setup.title_variants.suggest import (
     suggest_title_variants,
 )
 from interview_practice.backend.features.question_bank.store import QuestionBank
+from interview_practice.backend.features.security_guard import guard as security_guard
 from interview_practice.backend.features.security_guard.guard import InputGuard
 from interview_practice.backend.shared.llm.client import LLMClient, LLMResponse
 from interview_practice.backend.shared.llm.model_catalog import ModelInfo, load_models
 from interview_practice.backend.shared.prompting.json_output import JSONOutputError
+from interview_practice.backend.shared.prompting.library import PromptFolder
+from interview_practice.backend.shared.prompting.techniques import (
+    SHARED,
+    PromptTechnique,
+    has_own_version,
+    reset_to_default,
+    save_own_version,
+)
+from interview_practice.backend.shared.prompting.techniques import (
+    build_system_prompt as build_prompt,
+)
 
 Progress = Callable[[str], None]
 
@@ -58,6 +78,32 @@ class SetupRejected(ValueError):
 
 class ReportError(RuntimeError):
     pass
+
+
+_BACKEND = Path(__file__).resolve().parent
+
+
+@dataclass(frozen=True)
+class StepPrompt:
+    """A prompt as the app sends it, and the file(s) it comes from."""
+
+    label: str
+    sources: tuple[str, ...]  # e.g. ("backend/features/security_guard/prompts/system.md", ...)
+    text: str
+    own: bool = False  # the step's own version, saved from Developer Settings
+
+
+_STEP_PROMPTS = {
+    Step.INTERVIEWER: interviewer.PROMPTS,
+    Step.REPORT: report.PROMPTS,
+    Step.QUESTIONS: planner.PROMPTS,
+    Step.TITLE_VARIANTS: title_variants.PROMPTS,
+    Step.GUARD: security_guard.PROMPTS,
+}
+
+
+def _display_path(folder: PromptFolder, name: str) -> str:
+    return folder.path(name).relative_to(_BACKEND.parent).as_posix()
 
 
 class PracticeService:
@@ -83,9 +129,43 @@ class PracticeService:
         """The models our API key can use, with prices (from a local file, no download)."""
         return load_models()
 
+    def step_prompt(self, step: Step, technique: PromptTechnique) -> StepPrompt:
+        """The system prompt this step sends with this technique."""
+        folder = _STEP_PROMPTS[step]
+        if has_own_version(folder, technique):
+            return StepPrompt(f"{step.value} · {technique.label} (this step's own version)",
+                              (_display_path(folder, technique.prompt_name),),
+                              build_prompt(folder, technique), own=True)
+        sources = [_display_path(folder, "system")]
+        if SHARED.raw(technique.prompt_name).strip():  # zero-shot adds nothing
+            sources.append(_display_path(SHARED, technique.prompt_name))
+        if technique is PromptTechnique.FEW_SHOT and folder.exists("examples"):
+            sources.append(_display_path(folder, "examples"))
+        return StepPrompt(f"{step.value} · {technique.label} (default)", tuple(sources),
+                          build_prompt(folder, technique))
+
     @staticmethod
-    def technique_prompt(technique: PromptTechnique) -> str:
-        return system_prompt(technique)
+    def save_prompt(step: Step, technique: PromptTechnique, text: str) -> None:
+        """Save the step's own version of its prompt for this technique; other steps and
+        techniques are not affected. Raises PromptError if the `$placeholders` changed."""
+        save_own_version(_STEP_PROMPTS[step], technique, text)
+
+    @staticmethod
+    def reset_prompt(step: Step, technique: PromptTechnique) -> None:
+        """Delete the step's own version; the default built prompt is used again."""
+        reset_to_default(_STEP_PROMPTS[step], technique)
+
+    @staticmethod
+    def friendliness_prompts() -> dict[Friendliness, StepPrompt]:
+        """The Interviewer's behaviour rules per Friendliness, inserted into its prompt."""
+        names = {f: f"friendliness/{f.value.lower()}" for f in Friendliness}
+        return {f: StepPrompt(f"Friendliness: {f.value}",
+                              (_display_path(interviewer.PROMPTS, name),),
+                              interviewer.PROMPTS.raw(name)) for f, name in names.items()}
+
+    @staticmethod
+    def save_friendliness_prompt(friendliness: Friendliness, text: str) -> None:
+        interviewer.PROMPTS.save(f"friendliness/{friendliness.value.lower()}", text)
 
     def read_cv_pdf(self, data: bytes) -> str:
         return read_cv_pdf(data, self._limits)
@@ -108,12 +188,13 @@ class PracticeService:
 
         on_progress(START_STEPS[1])
         setup.title_variants, response = suggest_title_variants(
-            setup.job_title, self._llm, self._settings.for_step(Step.TITLE_VARIANTS))
+            setup.job_title, self._llm, self._settings.for_step(Step.TITLE_VARIANTS),
+            self._settings.technique_for(Step.TITLE_VARIANTS))
         if response:
             calls.append(("title_variants", response))
 
         on_progress(START_STEPS[2])
-        technique = self._settings.technique
+        technique = self._settings.technique_for(Step.QUESTIONS)
         examples = self._bank.find(setup.role, setup.seniority, setup.difficulty,
                                    setup.job_titles_text)
         plan = plan_questions(setup, technique, examples, self._llm,
@@ -162,7 +243,8 @@ class PracticeService:
         """Generate the full report (uses the Report Model), then forget the CV."""
         try:
             interview.full_report = full_report(interview, self._llm,
-                                                self._settings.for_step(Step.REPORT))
+                                                self._settings.for_step(Step.REPORT),
+                                                self._settings.technique_for(Step.REPORT))
         except JSONOutputError as error:
             raise ReportError("The Report Model did not return a readable report.") from error
         interview.setup.forget_cv()
@@ -173,11 +255,13 @@ class PracticeService:
 
     def _guard(self) -> InputGuard:
         return InputGuard(self._llm, self._settings.for_step(Step.GUARD),
-                          use_llm=self._settings.use_llm_guard)
+                          use_llm=self._settings.use_llm_guard,
+                          technique=self._settings.technique_for(Step.GUARD))
 
     def _engine(self) -> InterviewEngine:
         return InterviewEngine(self._llm, self._settings.for_step(Step.INTERVIEWER),
-                               self._guard(), self._limits)
+                               self._guard(), self._limits,
+                               self._settings.technique_for(Step.INTERVIEWER))
 
     def _guard_documents(self, setup: InterviewSetup, calls: list) -> None:
         documents = [

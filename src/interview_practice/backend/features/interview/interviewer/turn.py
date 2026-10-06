@@ -14,7 +14,11 @@ from interview_practice.backend.shared.prompting.json_output import (
     JSONOutputError,
     parse_json_object,
 )
-from interview_practice.backend.shared.prompting.library import PromptFolder
+from interview_practice.backend.shared.prompting.library import PromptFolder, fill
+from interview_practice.backend.shared.prompting.techniques import (
+    PromptTechnique,
+    build_system_prompt,
+)
 
 PURPOSE = "interviewer"
 PROMPTS = PromptFolder.beside(__file__)
@@ -39,10 +43,11 @@ def opening(interview: Interview) -> str:
 
 
 def propose(interview: Interview, allowed: list[Action], llm: LLMClient,
-            settings: LLMSettings) -> Proposal:
+            settings: LLMSettings,
+            technique: PromptTechnique = PromptTechnique.ZERO_SHOT) -> Proposal:
     setup = interview.setup
-    system = PROMPTS.render(
-        "system",
+    system = fill(
+        build_system_prompt(PROMPTS, technique),
         role=setup.role,
         job_titles=setup.job_titles_text,
         seniority=setup.seniority,

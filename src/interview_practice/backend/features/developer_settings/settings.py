@@ -4,9 +4,7 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum
 
 from interview_practice.backend.shared.llm.client import LLMSettings
-from interview_practice.backend.features.interview.question_planning.techniques import (
-    PromptTechnique,
-)
+from interview_practice.backend.shared.prompting.techniques import PromptTechnique
 
 JEV_ROUTER = "typesafe/jev-router"
 GPT_5_NANO = "openai/gpt-5-nano"
@@ -46,11 +44,21 @@ def _defaults() -> dict[Step, LLMSettings]:
     }
 
 
+def _default_techniques() -> dict[Step, PromptTechnique]:
+    """Question planning uses few-shot (examples from the Question Bank); the other steps
+    use their plain prompt."""
+    return {step: PromptTechnique.FEW_SHOT if step is Step.QUESTIONS else PromptTechnique.ZERO_SHOT
+            for step in Step}
+
+
 @dataclass
 class DeveloperSettings:
     steps: dict[Step, LLMSettings] = field(default_factory=_defaults)
-    technique: PromptTechnique = PromptTechnique.FEW_SHOT
+    techniques: dict[Step, PromptTechnique] = field(default_factory=_default_techniques)
     use_llm_guard: bool = True
 
     def for_step(self, step: Step) -> LLMSettings:
         return self.steps[step]
+
+    def technique_for(self, step: Step) -> PromptTechnique:
+        return self.techniques[step]

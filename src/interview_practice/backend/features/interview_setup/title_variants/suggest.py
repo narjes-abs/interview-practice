@@ -13,6 +13,10 @@ from interview_practice.backend.shared.prompting.json_output import (
     parse_json_object,
 )
 from interview_practice.backend.shared.prompting.library import PromptFolder
+from interview_practice.backend.shared.prompting.techniques import (
+    PromptTechnique,
+    build_system_prompt,
+)
 
 PURPOSE = "title_variants"
 MAX_VARIANTS = 5
@@ -40,12 +44,13 @@ def keep_extensions(job_title: str, candidates: list[str]) -> list[str]:
     return kept[:MAX_VARIANTS]
 
 
-def suggest_title_variants(job_title: str, llm: LLMClient, settings: LLMSettings
+def suggest_title_variants(job_title: str, llm: LLMClient, settings: LLMSettings,
+                           technique: PromptTechnique = PromptTechnique.ZERO_SHOT
                            ) -> tuple[list[str], LLMResponse | None]:
     if not job_title.strip():
         return [], None
     response = llm.complete(
-        [ChatMessage("system", PROMPTS.raw("system")),
+        [ChatMessage("system", build_system_prompt(PROMPTS, technique)),
          ChatMessage("user", PROMPTS.render("user", job_title=job_title))],
         settings, PURPOSE,
     )

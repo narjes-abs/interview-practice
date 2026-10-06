@@ -16,14 +16,20 @@ from interview_practice.backend.shared.prompting.json_output import (
     parse_json_object,
 )
 from interview_practice.backend.shared.prompting.library import PromptFolder
+from interview_practice.backend.shared.prompting.techniques import (
+    PromptTechnique,
+    build_system_prompt,
+)
 
 PURPOSE = "guard"
 PROMPTS = PromptFolder.beside(__file__)
 
 
 class InputGuard:
-    def __init__(self, llm: LLMClient, settings: LLMSettings, use_llm: bool = True):
+    def __init__(self, llm: LLMClient, settings: LLMSettings, use_llm: bool = True,
+                 technique: PromptTechnique = PromptTechnique.ZERO_SHOT):
         self._llm, self._settings, self._use_llm = llm, settings, use_llm
+        self._technique = technique
 
     def check(self, text: str, field_name: str, max_chars: int
               ) -> tuple[GuardVerdict, LLMResponse | None]:
@@ -31,7 +37,7 @@ class InputGuard:
         if not verdict.allowed or not self._use_llm or not text.strip():
             return verdict, None
         response = self._llm.complete(
-            [ChatMessage("system", PROMPTS.raw("system")),
+            [ChatMessage("system", build_system_prompt(PROMPTS, self._technique)),
              ChatMessage("user", PROMPTS.render("user", field_name=field_name, text=text))],
             self._settings, PURPOSE,
         )

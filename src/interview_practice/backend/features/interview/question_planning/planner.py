@@ -3,9 +3,6 @@
 from dataclasses import dataclass
 
 from interview_practice.backend.features.interview.model import PlannedQuestion
-from interview_practice.backend.features.interview.question_planning.techniques import (
-    PromptTechnique,
-)
 from interview_practice.backend.features.interview_setup.setup import InterviewSetup
 from interview_practice.backend.features.question_bank.store import BankQuestion
 from interview_practice.backend.shared.llm.client import (
@@ -16,6 +13,10 @@ from interview_practice.backend.shared.llm.client import (
 )
 from interview_practice.backend.shared.prompting.json_output import parse_json_object
 from interview_practice.backend.shared.prompting.library import PromptFolder
+from interview_practice.backend.shared.prompting.techniques import (
+    PromptTechnique,
+    build_system_prompt,
+)
 
 PURPOSE = "question_planning"
 PROMPTS = PromptFolder.beside(__file__)
@@ -33,7 +34,7 @@ class QuestionPlan:
 
 
 def system_prompt(technique: PromptTechnique) -> str:
-    return PROMPTS.raw(technique.prompt_name)
+    return build_system_prompt(PROMPTS, technique)
 
 
 def _examples_text(examples: list[BankQuestion]) -> str:
@@ -52,7 +53,8 @@ def plan_questions(setup: InterviewSetup, technique: PromptTechnique,
         seniority=setup.seniority,
         difficulty=setup.difficulty,
         role=setup.role,
-        examples=_examples_text(examples) if technique.uses_examples else "(not used)",
+        examples=(_examples_text(examples) if technique is not PromptTechnique.ZERO_SHOT
+                  else "(not used)"),
         job_description=setup.job_description,
         company_introduction=setup.company_introduction or "(not provided)",
         cv=setup.cv,

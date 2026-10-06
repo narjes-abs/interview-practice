@@ -1,0 +1,1 @@
+Before you reply, think the task through step by step: what exactly is asked, what the input contains, and what the right result is. Keep this thinking to yourself and reply with the final result only.

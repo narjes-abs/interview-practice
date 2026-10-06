@@ -1,15 +1,27 @@
 """The whole Interview flow, tested through PracticeService only (demo mode)."""
 
+from string import Template
+
 import pytest
 
 from interview_practice.backend.api import (
+    START_STEPS,
     BriefReport,
     Friendliness,
     InterviewReport,
-    START_STEPS,
     InterviewStatus,
+    PromptError,
+    PromptTechnique,
     SetupRejected,
+    Step,
 )
+from interview_practice.backend.bootstrap import DEMO_REPLIES, build_service
+from interview_practice.backend.features.developer_settings.settings import DeveloperSettings
+from interview_practice.backend.features.interview_history.store import InterviewHistory
+from interview_practice.backend.features.question_bank.store import QuestionBank
+from interview_practice.backend.practice_service import _STEP_PROMPTS
+from interview_practice.backend.shared.llm.demo import DemoLLMClient
+from interview_practice.backend.shared.prompting.techniques import SHARED, build_system_prompt
 from interview_practice.backend.tests.support import GOOD, POOR, demo_service, make_setup
 
 
@@ -119,3 +131,64 @@ def test_a_finished_interview_is_saved_and_its_report_added_later(service):
     assert service.past_interview(interview.id).full_report is None
     report = service.request_full_report(interview)
     assert service.past_interview(interview.id).full_report == report
+
+
+def test_the_prompt_shown_is_the_prompt_the_step_sends(service):
+    for step in Step:
+        for technique in PromptTechnique:
+            shown = service.step_prompt(step, technique)
+            assert shown.text == build_system_prompt(_STEP_PROMPTS[step], technique)
+            assert all(path.startswith("backend/") for path in shown.sources)
+
+
+def test_the_default_prompt_names_the_files_it_is_built_from(service):
+    shown = service.step_prompt(Step.GUARD, PromptTechnique.FEW_SHOT)
+    assert not shown.own
+    assert shown.sources == ("backend/features/security_guard/prompts/system.md",
+                             "backend/shared/prompting/prompts/techniques/few_shot.md",
+                             "backend/features/security_guard/prompts/examples.md")
+    own = service.step_prompt(Step.QUESTIONS, PromptTechnique.SELF_CRITIQUE)
+    assert own.own and own.sources[0].endswith("question_planning/prompts/techniques/"
+                                               "self_critique.md")
+
+
+def test_zero_shot_names_only_the_step_prompt(service):
+    shown = service.step_prompt(Step.REPORT, PromptTechnique.ZERO_SHOT)
+    assert shown.sources == ("backend/features/interview_report/prompts/system.md",)
+
+
+def test_friendliness_prompts_are_listed_separately(service):
+    assert list(service.friendliness_prompts()) == list(Friendliness)
+
+
+@pytest.mark.parametrize("step", list(Step))
+@pytest.mark.parametrize("technique", list(PromptTechnique))
+def test_every_step_and_technique_builds_with_its_placeholders(step, technique):
+    folder = _STEP_PROMPTS[step]
+    prompt = build_system_prompt(folder, technique)
+    assert prompt.startswith(folder.raw("system").strip()[:40])
+    placeholders = set(Template(folder.raw("system")).get_identifiers())
+    assert set(Template(prompt).get_identifiers()) == placeholders
+
+
+def test_each_step_uses_its_own_technique(tmp_path):
+    seen: dict[str, str] = {}
+
+    class Recording(DemoLLMClient):
+        def complete(self, messages, settings, purpose):
+            seen.setdefault(purpose, messages[0].content)
+            return super().complete(messages, settings, purpose)
+
+    settings = DeveloperSettings()
+    settings.techniques[Step.GUARD] = PromptTechnique.CHAIN_OF_THOUGHT
+    service = build_service(None, settings, llm=Recording(DEMO_REPLIES),
+                            bank=QuestionBank(tmp_path), history=InterviewHistory(tmp_path))
+    service.start_interview(make_setup())
+    chain = SHARED.raw(PromptTechnique.CHAIN_OF_THOUGHT.prompt_name).strip()
+    assert chain in seen["guard"]
+    assert chain not in seen["title_variants"]
+
+
+def test_saving_keeps_the_placeholders_the_code_fills(service):
+    with pytest.raises(PromptError, match=r"\$friendliness_rules"):
+        service.save_prompt(Step.INTERVIEWER, PromptTechnique.ZERO_SHOT, "Be an interviewer.")

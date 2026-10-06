@@ -19,9 +19,6 @@ from interview_practice.backend.features.interview.model import (
 from interview_practice.backend.features.interview.question_planning.planner import (
     QuestionPlanError,
 )
-from interview_practice.backend.features.interview.question_planning.techniques import (
-    PromptTechnique,
-)
 from interview_practice.backend.features.interview_report.model import (
     INDICATORS,
     BriefReport,
@@ -42,9 +39,12 @@ from interview_practice.backend.practice_service import (
     PracticeService,
     ReportError,
     SetupRejected,
+    StepPrompt,
 )
 from interview_practice.backend.shared.llm.client import LLMSettings
 from interview_practice.backend.shared.llm.model_catalog import ModelInfo
+from interview_practice.backend.shared.prompting.library import PromptError
+from interview_practice.backend.shared.prompting.techniques import PromptTechnique
 
 __all__ = [
     "INDICATORS",
@@ -64,6 +64,7 @@ __all__ = [
     "LLMSettings",
     "ModelInfo",
     "PracticeService",
+    "PromptError",
     "PromptTechnique",
     "QuestionDifficulty",
     "QuestionPlanError",
@@ -72,6 +73,7 @@ __all__ = [
     "SetupRejected",
     "Speaker",
     "Step",
+    "StepPrompt",
     "Turn",
     "TurnOutcome",
     "build_service",
