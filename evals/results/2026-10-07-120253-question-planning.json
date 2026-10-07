@@ -1,0 +1,534 @@
+{
+ "started_at": "2026-10-07T12:02:53",
+ "planning": {
+  "model": "openai/gpt-5-nano",
+  "temperature": 0.8,
+  "max_tokens": 6000,
+  "reasoning_effort": "low"
+ },
+ "judge_model": "anthropic/claude-haiku-4.5",
+ "prompts": {
+  "chain_of_thought": {
+   "own_version": true,
+   "sha256": "c831743ee2a386e6e33902005513fdeb6c3c21db518fdf534ef27697c3f10781"
+  },
+  "role_prompting": {
+   "own_version": true,
+   "sha256": "27fa63677829fa427db5aac81b665e1755a46cbebdaa7d44b69a9059361893e8"
+  },
+  "self_critique": {
+   "own_version": true,
+   "sha256": "4bc0cd2817698089306c57bb3b2ed6edf256b8db5e8abd1baec951d15b454421"
+  }
+ },
+ "cases": [
+  {
+   "setup": "iOS \u00b7 Technical \u00b7 Mid \u00b7 Medium",
+   "technique": "chain_of_thought",
+   "questions": [
+    "How would you implement a moderately complex SwiftUI screen such as a paginated list of transactions to keep scrolling smooth and responsive on a mid-range device?",
+    "Describe how you would model and fetch data with Core Data to support offline usage in a banking app.",
+    "How would you structure a Swift module with dependency injection to enable unit testing of API interactions and data persistence layers?"
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "Perfect score! The output directly addresses all key aspects of the iOS Developer role at Acme Pay. It demonstrates relevant experience with Swift, SwiftUI, Core Data, crash optimization, and testing\u2014all core requirements. The candidate's background aligns well with the job responsibilities, and there are no irrelevant tangents. Great work!"
+    },
+    "role_fit": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are technical skills questions appropriate for a Technical interviewer. They align well with Medium difficulty, requiring real experience with SwiftUI performance, Core Data, and testable architecture. The questions match the mid-level seniority by focusing on practical implementation rather than basics or architectural trade-offs, and directly address the job responsibilities (SwiftUI, Core Data, dependency injection, testing)."
+    },
+    "question_quality": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are clear, answerable in ~2 minutes, and distinct without duplication. They directly align with the job requirements (SwiftUI, Core Data, dependency injection, testing) and the candidate's experience. Questions are unnumbered with no tags, notes, or answers. Strong technical fit for the mid-level iOS developer role."
+    },
+    "focus": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions stay focused on their single topics from the Job Description, each contains one clear ask without chaining, and topics don't overlap. The questions directly address key responsibilities: SwiftUI performance, Core Data offline functionality, and dependency injection for testing."
+    }
+   },
+   "error": "",
+   "topics": [
+    "SwiftUI performance",
+    "Core Data offline data",
+    "Dependency Injection testing"
+   ]
+  },
+  {
+   "setup": "Backend \u00b7 HR \u00b7 Senior \u00b7 Easy",
+   "technique": "chain_of_thought",
+   "questions": [
+    "Tell me about a time you mentored engineers to grow their backend skills. What was the situation, what actions did you take to support their development, and what was the outcome in terms of team performance?",
+    "Describe a time you participated in or led an incident review for a service failure. What was your role, what concrete changes were recommended, and how did you ensure they were implemented to improve reliability?",
+    "Give an example of working with product managers to align on priorities for backend work. What trade-offs did you advocate for, and how did you influence the plan to balance business needs with technical debt and reliability?"
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "The score is 1.00 because the actual output perfectly addresses the input. The response directly aligns with all key requirements: Sam's 9+ years of backend experience exceeds the 7+ year requirement, demonstrates Python and PostgreSQL expertise, shows AWS and event-driven service experience (Kafka), has proven mentoring capability, and the CV is clearly presented. There are no irrelevant statements detracting from the assessment."
+    },
+    "role_fit": {
+     "score": 0.6,
+     "passed": false,
+     "reason": "All three questions are behavioural and motivation-focused, perfectly matching the HR interviewer role. However, the Easy difficulty is misaligned\u2014these questions require depth about mentoring outcomes, incident management, and stakeholder influence, which demand real senior-level experience and trade-off analysis. The questions suit the senior seniority level but conflict with the stated Easy difficulty."
+    },
+    "question_quality": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are clear, answerable in ~2 minutes, and non-duplicative. They directly address key responsibilities (mentoring, incident management, product collaboration) and align well with the senior role and candidate's CV. Questions are unnumbered with no tags or answers. Minor: questions are slightly lengthy but remain within reasonable scope for senior-level behavioral interviews."
+    },
+    "focus": {
+     "score": 0.3,
+     "passed": false,
+     "reason": "All three questions test distinct topics from the Job Description (mentoring, incident reviews, prioritisation with product managers). However, each question chains multiple asks together using commas and 'and', violating the single-ask requirement. For example, the mentoring question asks about situation, actions, and outcome as three separate asks."
+    }
+   },
+   "error": "",
+   "topics": [
+    "mentoring",
+    "incident_reviews",
+    "prioritisation with product"
+   ]
+  },
+  {
+   "setup": "Data Analyst \u00b7 Hiring manager \u00b7 Junior \u00b7 Hard",
+   "technique": "chain_of_thought",
+   "questions": [
+    "Describe a complex SQL query you wrote to answer a business question and explain how you cleaned and validated the data before using it in your analysis.",
+    "How would you design a Looker dashboard to monitor the key metrics for an A/B test, including data modeling considerations and how you would present uncertainty in the visuals?",
+    "When presenting your findings to non-technical stakeholders, how would you structure a concise summary of an A/B test result and which metrics and caveats would you highlight to support the decision?"
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "The score is 1.00 because the actual output perfectly addresses the input. All provided information is directly relevant to evaluating Jordan's fit for the Junior Data Analyst position at Basketly\u2014the CV demonstrates strong alignment with job requirements (SQL, Python, statistics background, dashboard experience, and A/B testing knowledge), and there are no irrelevant or off-topic statements included."
+    },
+    "role_fit": {
+     "score": 0.5,
+     "passed": false,
+     "reason": "The questions appropriately match the hiring manager role (mix of skills, past results, and situations) and junior seniority level (grounded in internship experience). However, they are misaligned with Hard difficulty\u2014all three questions require only foundational SQL, dashboard basics, and communication skills that a junior with the candidate's background can reasonably handle. Hard difficulty should demand depth, trade-offs, or advanced problem-solving beyond typical junior responsibilities."
+    },
+    "question_quality": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are clear, answerable in ~2 minutes, and non-duplicative. They directly align with job responsibilities (SQL, dashboards, A/B testing, stakeholder communication) and appropriately challenge a junior candidate with hard difficulty. Questions contain no numbering, tags, or answers."
+    },
+    "focus": {
+     "score": 0.3,
+     "passed": false,
+     "reason": "The first question violates the single-ask requirement by chaining three asks: describing a SQL query, explaining data cleaning, and explaining validation. The second question similarly chains multiple asks about dashboard design, data modeling, and presenting uncertainty. Only the third question properly contains a single ask. Additionally, the first question's topic conflates SQL with data cleaning, violating the one-topic-per-question requirement."
+    }
+   },
+   "error": "",
+   "topics": [
+    "SQL and data cleaning",
+    "Looker dashboard design",
+    "Communication of results"
+   ]
+  },
+  {
+   "setup": "Product Manager \u00b7 Headhunter \u00b7 Senior \u00b7 Medium",
+   "technique": "chain_of_thought",
+   "questions": [
+    "As a senior product manager, describe a time you had to decide what features to prioritise on a B2B SaaS product when resources were limited. What framework did you use, who did you involve, and what was the outcome?",
+    "Tell me about a period when you ran discovery with customers to validate a hypothesis for a new feature. How did you structure the discovery, how many interviews did you conduct, and how did the findings influence the product roadmap?",
+    "Explain how you defined success metrics for a feature and how you tracked and communicated progress and results to the CPO and other key stakeholders. What metrics did you choose and why?"
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "The score is 1.00 because the actual output directly and comprehensively addresses the input. It provides a well-structured evaluation of Riley's qualifications against the Senior Product Manager role, highlighting relevant experience with B2B SaaS, customer discovery, roadmapping, and team collaboration\u2014all key requirements. The response demonstrates clear alignment between the candidate's background and the job requirements without any irrelevant tangents."
+    },
+    "role_fit": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are behavioural and motivation-focused, matching the Headhunter role perfectly. They align well with Medium difficulty, requiring real B2B SaaS experience rather than theoretical knowledge. The questions appropriately target Senior level by focusing on strategic prioritisation, discovery leadership, and stakeholder management\u2014not basics. The questions directly map to the job responsibilities and Riley's demonstrated experience."
+    },
+    "question_quality": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are clear, answerable in two minutes, and non-duplicative. Each directly addresses key responsibilities (prioritization, discovery, metrics tracking) and aligns well with the candidate's CV and role requirements. Questions contain no numbering, tags, notes, or answers as required."
+    },
+    "focus": {
+     "score": 0.2,
+     "passed": false,
+     "reason": "All three questions violate the single-ask requirement by chaining multiple asks with commas and 'and'. The first question asks about framework, involvement, and outcome; the second asks about structure, interview count, and influence; the third asks about definition, tracking, communication, metrics chosen, and reasoning. While topics align with the job description and don't overlap, the multiple asks per question significantly compromise interview quality."
+    }
+   },
+   "error": "",
+   "topics": [
+    "Roadmap prioritisation",
+    "Customer discovery",
+    "Metrics and reporting"
+   ]
+  },
+  {
+   "setup": "iOS \u00b7 Technical \u00b7 Mid \u00b7 Medium",
+   "technique": "role_prompting",
+   "questions": [
+    "In a SwiftUI screen that renders a dynamic list of thousands of items, how would you keep the UI smooth and minimize re-renders while still reflecting updates from the data source?",
+    "How would you design the app's architecture to enable reliable unit testing through dependency injection, and can you walk through replacing a concrete network client with a mock in a test?",
+    "Explain how you would implement data synchronization with a REST API using async/await and Combine, while persisting locally in Core Data, including a strategy for conflict resolution and error handling."
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "Perfect score! The output directly addresses all key aspects of the iOS Developer role at Acme Pay. It demonstrates relevant experience with Swift, SwiftUI, Core Data, crash optimization, and testing\u2014all core requirements. The candidate's background aligns well with the job responsibilities, and there are no irrelevant tangents. Great work!"
+    },
+    "role_fit": {
+     "score": 0.8,
+     "passed": true,
+     "reason": "All three questions are technical skills questions appropriate for a Technical interviewer. They align well with Medium difficulty, requiring real experience with SwiftUI performance, dependency injection, and async patterns. The questions suit Mid-level seniority\u2014challenging enough to probe depth but not requiring architectural leadership. Minor: the third question's conflict resolution aspect slightly exceeds typical Mid-level scope, but overall the set matches the role, difficulty, and seniority well."
+    },
+    "question_quality": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are clear, answerable in ~2 minutes, and non-duplicative. They directly align with the job requirements (SwiftUI performance, dependency injection testing, async/await with Core Data) and the candidate's experience. Questions are unnumbered with no tags, notes, or answers. Strong technical fit for the mid-level iOS role."
+    },
+    "focus": {
+     "score": 0.3,
+     "passed": false,
+     "reason": "The first question tests only SwiftUI performance appropriately. However, the second question chains two asks (design architecture AND walk through mock replacement), violating the single-ask requirement. The third question combines three topics (Core Data, REST APIs, and async/await) with multiple asks (implement synchronization AND handle conflicts AND manage errors), failing both the single-topic and single-ask criteria."
+    }
+   },
+   "error": "",
+   "topics": [
+    "SwiftUI performance",
+    "Dependency Injection and Testing",
+    "Core Data with REST and async/await"
+   ]
+  },
+  {
+   "setup": "Backend \u00b7 HR \u00b7 Senior \u00b7 Easy",
+   "technique": "role_prompting",
+   "questions": [
+    "Tell me about a time you led an incident response for a backend service. What steps did you take to triage the issue, coordinate the team, and ensure learnings were captured and acted on after the incident?",
+    "Describe a project where you improved PostgreSQL performance. What measurable impact did you achieve, and what approach did you take (e.g., indexing, query tuning, partitioning, caching)?",
+    "Give an example of how you and a product manager disagreed on priorities and how you reached a decision that balanced customer impact and engineering feasibility."
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "The score is 1.00 because the actual output perfectly addresses the input. The response directly aligns with all key requirements: Sam's 9+ years of backend experience exceeds the 7+ year requirement, demonstrates Python and PostgreSQL expertise, shows AWS and event-driven service experience (Kafka), has proven mentoring capability, and the CV is clearly presented. There are no irrelevant statements detracting from the assessment."
+    },
+    "role_fit": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are well-aligned with the HR role asking behavioural and motivation questions, the senior level requiring leadership and mentorship context, and the medium-to-hard difficulty demanding real experience with trade-offs. The questions directly probe incident management, technical depth, and stakeholder collaboration\u2014core responsibilities for this senior role. Minor: Easy difficulty rating seems misaligned with question complexity, but output quality remains strong."
+    },
+    "question_quality": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are clear, answerable in ~2 minutes, and distinct without duplication. They are unnumbered with no tags or answers. Questions directly address key job requirements (incident management, PostgreSQL optimization, stakeholder collaboration) and align well with the Senior Backend Engineer role and HR interviewer context. Minor: questions could be slightly more concise, but overall execution is strong."
+    },
+    "focus": {
+     "score": 0.6,
+     "passed": false,
+     "reason": "The first question violates the single-ask requirement by chaining three distinct asks with commas (triage steps, team coordination, and learnings capture). The other two questions properly test single topics from the Job Description with one ask each. Overall, one of three questions fails the evaluation criteria."
+    }
+   },
+   "error": "",
+   "topics": [
+    "Incident management / On-call leadership",
+    "PostgreSQL performance optimization",
+    "Cross-functional prioritization with product"
+   ]
+  },
+  {
+   "setup": "Data Analyst \u00b7 Hiring manager \u00b7 Junior \u00b7 Hard",
+   "technique": "role_prompting",
+   "questions": [
+    "Describe your approach to cleaning a noisy orders dataset before analysis, including the SQL techniques you would use to identify and handle missing values, duplicates, and inconsistent data.",
+    "Walk me through a weekly sales dashboard you built for a retailer. What metrics you chose, how you validated the data, how you handled performance, and how you ensured it stayed useful for non-technical stakeholders.",
+    "Explain how you would analyze an A/B test to determine whether there is a statistically meaningful lift, including sample size considerations, power, and how you would present the results to product managers."
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "The score is 1.00 because the actual output perfectly addresses the input. All provided information is directly relevant to evaluating Jordan's fit for the Junior Data Analyst position at Basketly\u2014the CV demonstrates strong alignment with job requirements (SQL, Python, statistics background, dashboard experience, and A/B testing knowledge), and there are no irrelevant or off-topic statements included."
+    },
+    "role_fit": {
+     "score": 0.3,
+     "passed": false,
+     "reason": "Questions are well-suited to the role (hiring manager mix) and seniority level (junior with relevant experience), but the Hard difficulty is misaligned. All three questions demand advanced depth in data cleaning, dashboard architecture, and statistical inference\u2014exceeding what a junior with 6 months internship experience should reasonably demonstrate. The difficulty should be Medium."
+    },
+    "question_quality": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are clear, answerable in ~2 minutes, and non-duplicative. They directly align with the job responsibilities (SQL, dashboards, A/B testing, data cleaning, stakeholder communication) and candidate's background. Questions are properly formatted without numbering, tags, or answers. Minor deduction only because the first question could be slightly more concise."
+    },
+    "focus": {
+     "score": 0.3,
+     "passed": false,
+     "reason": "The first question violates the single-ask requirement by chaining multiple asks about SQL techniques, missing values, duplicates, and inconsistent data. The second question severely violates this by asking about four separate topics: metrics selection, data validation, performance handling, and stakeholder communication. The third question properly focuses on A/B test analysis with one ask. While all topics derive from the Job Description, the multiple violations of the single-ask rule significantly undermine alignment."
+    }
+   },
+   "error": "",
+   "topics": [
+    "Data cleaning",
+    "Dashboard design",
+    "A/B test analysis"
+   ]
+  },
+  {
+   "setup": "Product Manager \u00b7 Headhunter \u00b7 Senior \u00b7 Medium",
+   "technique": "role_prompting",
+   "questions": [
+    "Walk me through a recent discovery initiative with customers that led you to pivot the product roadmap. What methods did you use, what insights did you gather, and what decision did you take as a result?",
+    "When you have competing requests from customers, sales, and internal teams, how do you decide what to ship next? Describe a concrete example and the outcome.",
+    "How have you defined and tracked success metrics for a product, and how did you communicate progress to the CPO and other stakeholders?"
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "The score is 1.00 because the actual output directly and comprehensively addresses the input. It provides a well-structured evaluation of Riley's qualifications against the Senior Product Manager role, highlighting relevant experience with B2B SaaS, customer discovery, roadmapping, and team collaboration\u2014all key requirements. The response demonstrates clear alignment between the candidate's background and the job requirements without any irrelevant tangents."
+    },
+    "role_fit": {
+     "score": 0.7,
+     "passed": true,
+     "reason": "All three questions are behavioural and motivation-focused, matching the Headhunter role well. They appropriately target Medium difficulty by requiring real experience with discovery, prioritisation, and metrics\u2014not just theoretical knowledge. However, the questions don't fully leverage the Senior seniority level; they focus on individual execution rather than strategic leadership, stakeholder alignment at scale, or organisational impact expected at senior level."
+    },
+    "question_quality": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are clear, answerable in ~2 minutes, and non-duplicative. They directly address key responsibilities (discovery, prioritization, metrics tracking) and align well with the candidate's CV and role requirements. Questions are unnumbered with no tags or answers."
+    },
+    "focus": {
+     "score": 0.6,
+     "passed": false,
+     "reason": "The first question chains multiple asks (methods, insights, and decision), violating the single-ask requirement. The other two questions properly isolate their topics with one ask each. All three topics derive from the Job Description. Overall, one of three questions fails the evaluation criteria."
+    }
+   },
+   "error": "",
+   "topics": [
+    "Discovery with customers",
+    "Prioritisation and roadmap decisions",
+    "Metrics definition and reporting"
+   ]
+  },
+  {
+   "setup": "iOS \u00b7 Technical \u00b7 Mid \u00b7 Medium",
+   "technique": "self_critique",
+   "questions": [
+    "In a SwiftUI app, how would you structure Core Data usage to support offline data storage while consuming a REST API, and how would you keep the UI in sync with remote data?",
+    "Describe how you would apply dependency injection to a mid-sized feature to enable unit testing, and provide an example of swapping the network layer in tests.",
+    "What approach would you take to monitor crashes and performance in production for a banking app, and how would you incorporate that feedback into your unit and UI tests?"
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 0.833,
+     "passed": true,
+     "reason": "The score is 0.83 because the response addresses most key job requirements and CV qualifications relevant to the iOS Developer role. However, it's not higher due to one irrelevant statement suggesting that crash and performance monitoring feedback should be incorporated into unit and UI tests, which conflates production monitoring with test validation\u2014these are separate concerns. The core content remains highly relevant to the interview context."
+    },
+    "role_fit": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are technical skills questions appropriate for a Technical interviewer. They align well with Medium difficulty, requiring real experience with Core Data, dependency injection, and production monitoring rather than basic knowledge. The questions suit the Mid-level seniority, drawing directly from job responsibilities (offline sync, testing, production monitoring) and matching Alex's demonstrated experience without exceeding appropriate scope."
+    },
+    "question_quality": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are clear, answerable in ~2 minutes, and non-duplicative. Each directly addresses key job responsibilities (Core Data/REST APIs, dependency injection/testing, production monitoring). Questions contain no numbering, notes, tags, or answers, meeting all technical requirements."
+    },
+    "focus": {
+     "score": 0.4,
+     "passed": false,
+     "reason": "The first question chains multiple asks about Core Data structure AND UI sync, violating the single-ask requirement. The third question compounds this by asking about monitoring AND incorporating feedback into tests, creating two distinct asks. While topics derive from the Job Description and don't overlap, the multi-part questions significantly undermine evaluation quality."
+    }
+   },
+   "error": "",
+   "topics": [
+    "Core Data offline data layer",
+    "Dependency injection and testing",
+    "Crash and performance monitoring"
+   ]
+  },
+  {
+   "setup": "Backend \u00b7 HR \u00b7 Senior \u00b7 Easy",
+   "technique": "self_critique",
+   "questions": [
+    "Describe a time you managed a backend incident and led the post\u2011incident review.",
+    "Tell me about a time you led the design of a backend service.",
+    "Describe how you mentored two junior engineers during a backend feature delivery."
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "The score is 1.00 because the actual output perfectly addresses the input. The response directly aligns with all key requirements: Sam's 9+ years of backend experience exceeds the 7+ year requirement, demonstrates Python and PostgreSQL expertise, shows AWS and event-driven service experience (Kafka), has proven mentoring capability, and the CV is clearly presented. There are no irrelevant statements detracting from the assessment."
+    },
+    "role_fit": {
+     "score": 0.6,
+     "passed": false,
+     "reason": "The questions are well-aligned with the HR role (behavioral and motivation focus) and senior seniority level (leadership, mentoring, incident management). However, Easy difficulty is mismatched\u2014these questions require substantial experience and depth, better suited to Medium or Hard difficulty. The mismatch between stated Easy difficulty and actual question complexity prevents a high score."
+    },
+    "question_quality": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are clear, answerable in ~2 minutes, and distinct. They directly address key responsibilities (incident management, service design, mentoring) and align well with the senior role requirements. Questions are unnumbered with no tags or answers. Minor: questions could probe PostgreSQL/AWS depth more explicitly, but overall excellent alignment with evaluation criteria."
+    },
+    "focus": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions stay on their single topics, each has one clear ask, and all topics (incident management, backend service design, mentoring and leadership) are directly supported by the Job Description. The questions align well with the senior role requirements and company values."
+    }
+   },
+   "error": "",
+   "topics": [
+    "Incident management",
+    "Backend service design",
+    "Mentoring and leadership"
+   ]
+  },
+  {
+   "setup": "Data Analyst \u00b7 Hiring manager \u00b7 Junior \u00b7 Hard",
+   "technique": "self_critique",
+   "questions": [
+    "Explain your approach to cleaning a messy order dataset in SQL, including how you handle duplicates, incorrect timestamps, missing values, and outliers, and how you verify the data quality before analysis.",
+    "Your thesis covered A/B test power analysis. Describe how you would determine the required sample size for detecting a given lift, and how you would interpret and communicate the result to a product manager.",
+    "Design a Looker dashboard concept to monitor weekly sales impact of a promo, including key metrics, data sources, and how you would validate the dashboard data before sharing with stakeholders."
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "The score is 1.00 because the actual output perfectly addresses the input. All provided information is directly relevant to evaluating Jordan's fit for the Junior Data Analyst position at Basketly\u2014the CV demonstrates strong alignment with job requirements (SQL, Python, statistics background, dashboard experience, and A/B testing knowledge), and there are no irrelevant or off-topic statements included."
+    },
+    "role_fit": {
+     "score": 0.5,
+     "passed": false,
+     "reason": "The questions appropriately match the hiring manager role (mix of skills and past experience) and junior seniority level (builds on internship experience without requiring leadership). However, the Hard difficulty is misaligned\u2014all three questions focus on foundational technical execution rather than depth, trade-offs, or complex decision-making expected at Hard level. The questions suit the role and candidate but fall short on difficulty calibration."
+    },
+    "question_quality": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are clear, answerable in ~2 minutes, and non-duplicative. They directly align with core responsibilities (SQL data cleaning, A/B testing, Looker dashboards) and leverage the candidate's relevant experience (internship, thesis, skills). Questions lack numbering, notes, tags, or answers as required."
+    },
+    "focus": {
+     "score": 0.3,
+     "passed": false,
+     "reason": "The first question chains multiple asks (handle duplicates AND timestamps AND missing values AND outliers AND verify quality), violating the single-ask requirement. The second question's topic 'A/B test analysis power' is too narrow and doesn't align with the JD's 'Analyse A/B tests' responsibility. The third question appropriately tests dashboard design with one ask, but two of three questions have significant issues."
+    }
+   },
+   "error": "",
+   "topics": [
+    "SQL data cleaning",
+    "A/B test analysis power",
+    "Dashboard design"
+   ]
+  },
+  {
+   "setup": "Product Manager \u00b7 Headhunter \u00b7 Senior \u00b7 Medium",
+   "technique": "self_critique",
+   "questions": [
+    "Walk me through your process for prioritising items on the roadmap of a B2B SaaS invoicing product, from discovery inputs to engineering feasibility.",
+    "Tell me about how you run discovery with customers to validate product ideas for a B2B SaaS invoicing product.",
+    "What success metrics did you define for a product you owned, and how did you set up tracking and reporting to the CPO and stakeholders?"
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "The score is 1.00 because the actual output directly and comprehensively addresses the input. It provides a well-structured evaluation of Riley's qualifications against the Senior Product Manager role, highlighting relevant experience with B2B SaaS, customer discovery, roadmapping, and team collaboration\u2014all key requirements. The response demonstrates clear alignment between the candidate's background and the job requirements without any irrelevant tangents."
+    },
+    "role_fit": {
+     "score": 0.5,
+     "passed": false,
+     "reason": "All three questions are behavioural and motivation-focused, appropriate for a Headhunter role. However, the difficulty is misaligned: these questions are Easy-to-Medium (asking for standard processes and past experiences), not Medium difficulty which should probe deeper trade-offs and complex decisions. For a Senior PM with 6+ years, the questions lack sufficient depth to differentiate senior-level thinking from mid-level capability."
+    },
+    "question_quality": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are clear, answerable in ~2 minutes, and non-duplicative. Each directly addresses key responsibilities (roadmap prioritization, discovery, metrics/reporting) relevant to the Senior PM role. Questions contain no numbering, tags, notes, or answers, meeting all formatting requirements."
+    },
+    "focus": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions test distinct topics from the Job Description (roadmap prioritisation, customer discovery, success metrics). Each question contains a single ask without chaining multiple requests. Topics are unique and directly sourced from the role's responsibilities."
+    }
+   },
+   "error": "",
+   "topics": [
+    "roadmap prioritisation",
+    "customer discovery",
+    "success metrics"
+   ]
+  }
+ ],
+ "cost_usd": 0.096451,
+ "threshold": 0.7,
+ "step": "Question planning",
+ "metrics_version": 2
+}

@@ -90,6 +90,7 @@ def test_unknown_tone_is_rejected():
         components.section_title_html("<script>x</script>", "<i>"),
         components.swatch_html("<script>x</script>", "<b>", text_colour="<i>"),
         components.steps_html(["<script>x</script>", "<b>"], done=1),
+        components.score_table_html([("<script>x</script>", 0.5)]),
     ],
 )
 def test_components_escape_text(html):
@@ -128,3 +129,11 @@ def test_steps_all_ticked_when_everything_is_done():
     html = components.steps_html(["One", "Two"], done=2)
     assert html.count("ds-step--done") == 2
     assert "ds-step--current" not in html
+
+
+def test_score_table_shows_two_decimals_and_marks_scores_under_the_pass_mark():
+    html = components.score_table_html([("Relevance", 1.0), ("Focus", 0.3)], pass_mark=0.7)
+    assert ">1.00</td>" in html and ">0.30</td>" in html
+    danger = LIGHT.tone("danger").text
+    assert html.count(f"color:{danger}") == 1
+    assert html.index("color:" + danger) > html.index("Focus")  # only the low score is marked

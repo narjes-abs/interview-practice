@@ -159,6 +159,31 @@ h1, h2, h3 {
   font-size: 0.9rem;
 }
 
+/* ---------- Score table ---------- */
+.ds-scores {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.ds-scores td {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.ds-scores tr:last-child td {
+  border-bottom: none;
+}
+
+.ds-scores__label {
+  color: var(--ds-text-muted);
+}
+
+.ds-scores__value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- Score gauge ---------- */
 .ds-gauge {
   position: relative;

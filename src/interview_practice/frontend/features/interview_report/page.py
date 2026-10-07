@@ -155,3 +155,7 @@ def render() -> None:
     _transcript(interview)
     st.caption(f"Total cost of this Interview: ${interview.usage.total_cost_usd:.4f} · "
                f"{interview.usage.total_tokens:,} tokens")
+    models = interview.usage.models_by_step()
+    if models:  # which model answered each step (a router shows the model it picked)
+        st.caption("Models: " + " · ".join(f"{step.replace('_', ' ')} {', '.join(names)}"
+                                          for step, names in models.items()))

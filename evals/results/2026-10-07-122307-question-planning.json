@@ -1,0 +1,159 @@
+{
+ "started_at": "2026-10-07T12:23:07",
+ "planning": {
+  "model": "typesafe/jev-router",
+  "temperature": 0.8,
+  "max_tokens": 6000,
+  "reasoning_effort": "low"
+ },
+ "judge_model": "anthropic/claude-sonnet-5.5",
+ "prompts": {
+  "chain_of_thought": {
+   "own_version": true,
+   "sha256": "c831743ee2a386e6e33902005513fdeb6c3c21db518fdf534ef27697c3f10781"
+  },
+  "role_prompting": {
+   "own_version": true,
+   "sha256": "27fa63677829fa427db5aac81b665e1755a46cbebdaa7d44b69a9059361893e8"
+  },
+  "self_critique": {
+   "own_version": true,
+   "sha256": "4bc0cd2817698089306c57bb3b2ed6edf256b8db5e8abd1baec951d15b454421"
+  }
+ },
+ "cases": [
+  {
+   "setup": "iOS \u00b7 Technical \u00b7 Mid \u00b7 Medium",
+   "technique": "chain_of_thought",
+   "questions": [
+    "How would you handle a chain of dependent network requests using async/await in a banking app?",
+    "How would you use dependency injection to make a view model testable?",
+    "How would you design a networking layer to handle authentication tokens for a REST API?"
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "The score is 1.00 because the output had no irrelevant statements. Every part of it addressed the input, which was a mid-level iOS technical interview for a banking app. Great job staying on topic."
+    },
+    "role_fit": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "The questions are technical and skills-focused, fitting a Technical interviewer. They suit a mid-level iOS developer and Medium difficulty, covering async/await, dependency injection and a token-handling networking layer. They could probe trade-offs slightly more, but the fit is strong."
+    },
+    "question_quality": {
+     "score": 0.8,
+     "passed": true,
+     "reason": "The three questions are clear, answerable aloud in about two minutes, unnumbered, and free of notes, tags or answers. Each covers a different topic, though the async/await chain and token-handling networking questions overlap slightly. This minor overlap keeps the score from being higher."
+    },
+    "focus": {
+     "score": 0.7,
+     "passed": true,
+     "reason": "All three topics come from the Job Description, no two share a topic, and each question has a single ask with no chained clauses. However, the REST API question adds authentication token handling, which brings in a second topic, and the async/await question leans on networking."
+    }
+   },
+   "error": "",
+   "topics": [
+    "async/await",
+    "dependency injection",
+    "REST API integration"
+   ],
+   "summary": "The questions are relevant, well suited to a mid-level technical iOS interview, and clearly phrased, but overlap between the async/await and token-handling networking questions weakens topic separation and depth."
+  },
+  {
+   "setup": "iOS \u00b7 Technical \u00b7 Mid \u00b7 Medium",
+   "technique": "role_prompting",
+   "questions": [
+    "In your offline mode work, how did you handle Core Data concurrency to avoid data races?",
+    "How would you structure dependency injection in a SwiftUI app to make the checkout flow testable?",
+    "How do you decide between using async/await and Combine for a networking layer in a banking app?"
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "The score is 1.00 because the output had no irrelevant statements. It stayed focused on the technical interview request for a mid-level iOS Developer role. Great job!"
+    },
+    "role_fit": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are technical and skills-focused, matching the Technical interviewer role. They need real hands-on experience with Core Data concurrency, DI and async/await vs Combine trade-offs, which fits Medium difficulty and a Mid-level developer. Only minor gap: no testing or crash-monitoring coverage."
+    },
+    "question_quality": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are clear, distinct, and answerable aloud in about two minutes. They are unnumbered bullets with no notes, tags, or answers, and they tie well to the CV and job. The Core Data concurrency question is slightly technical but still fits the time limit."
+    },
+    "focus": {
+     "score": 0.5,
+     "passed": false,
+     "reason": "Topics come from the job description and no two overlap, and each question has a single ask. However, the third question, 'Async/await vs Combine', covers two technologies. The first and second questions also add a second topic (offline mode, SwiftUI checkout flow), so they stay on one topic only loosely."
+    }
+   },
+   "error": "",
+   "topics": [
+    "Core Data concurrency",
+    "Dependency injection",
+    "Async/await vs Combine"
+   ],
+   "summary": "The questions are relevant, well-pitched for a mid-level technical interview, and clearly worded, but several blend multiple technologies or topics, which weakens their single-topic focus."
+  },
+  {
+   "setup": "iOS \u00b7 Technical \u00b7 Mid \u00b7 Medium",
+   "technique": "self_critique",
+   "questions": [
+    "How would you structure dependency injection in a SwiftUI banking app so that a view model can be unit tested without making real network calls?",
+    "How would you design a Core Data model for an offline mode that later syncs account balances with a REST API?",
+    "When would you use Combine instead of async/await for a stream of account updates?"
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "The score is 1.00 because the output had no irrelevant statements. Every part of it stayed on the input: a mid-level technical interview for an iOS Developer role on a banking app, tied to the job description and the candidate's CV. Nice work staying focused."
+    },
+    "role_fit": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "The questions are skills-focused, as a technical interviewer would ask, and cover DI/testing, Core Data offline sync, and Combine vs async/await. They need real mid-level experience and involve some trade-offs, so difficulty and seniority fit well. They are tied to the job and CV."
+    },
+    "question_quality": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "The three questions are clear, answerable aloud in about two minutes, and distinct from one another. They are unnumbered bullets with no notes, tags or answers, and they fit the iOS banking role. The Combine question is slightly narrow but still passes."
+    },
+    "focus": {
+     "score": 0.5,
+     "passed": false,
+     "reason": "Each question has a single ask and the topics come from the Job Description with no duplicates. However, several questions bring in a second topic: unit testing and networking in the DI question, REST API sync in the Core Data question, and async/await in the Combine question."
+    }
+   },
+   "error": "",
+   "topics": [
+    "Dependency injection in SwiftUI",
+    "Core Data offline sync",
+    "Combine for asynchronous streams"
+   ],
+   "summary": "The questions are relevant, clear, and well pitched for a mid-level iOS banking role, but several combine multiple topics in a single question, which weakens their single-topic focus."
+  }
+ ],
+ "cost_usd": 0.06669,
+ "threshold": 0.7,
+ "step": "Question planning",
+ "metrics_version": 2
+}

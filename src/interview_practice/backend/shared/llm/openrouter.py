@@ -1,6 +1,10 @@
 """LLMClient implementation for OpenRouter's OpenAI-compatible chat endpoint."""
 
+import logging
+
 from interview_practice.backend.shared.llm.client import ChatMessage, LLMResponse, LLMSettings
+
+log = logging.getLogger(__name__)
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
@@ -45,10 +49,22 @@ class OpenRouterClient:
         cost = getattr(usage, "cost", None) if usage else None
         if cost is None and usage is not None:
             cost = (usage.model_extra or {}).get("cost", 0.0)
-        return LLMResponse(
+        response = LLMResponse(
             text=completion.choices[0].message.content or "",
             model=completion.model or settings.model,
             prompt_tokens=usage.prompt_tokens if usage else 0,
             completion_tokens=usage.completion_tokens if usage else 0,
             cost_usd=float(cost or 0.0),
+            provider=str((getattr(completion, "model_extra", None) or {}).get("provider") or ""),
         )
+        _log_call(purpose, settings.model, response)
+        return response
+
+
+def _log_call(purpose: str, requested: str, response: LLMResponse) -> None:
+    """One line per call. When a router (like Jev Router) picked the model, show the choice."""
+    via = f" via {response.provider}" if response.provider else ""
+    model = (f"{requested} → {response.model}{via}" if response.model != requested
+             else f"{requested}{via}")
+    log.info("LLM call [%s] %s · %s in / %s out · $%.5f", purpose, model,
+             f"{response.prompt_tokens:,}", f"{response.completion_tokens:,}", response.cost_usd)

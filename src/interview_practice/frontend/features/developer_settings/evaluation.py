@@ -9,7 +9,10 @@ from interview_practice.backend.api import (
     DEFAULT_EVALUATED_TECHNIQUES,
     DEFAULT_JUDGE,
     EVALUATED_STEPS,
+    JUDGED_METRICS,
     METRICS,
+    METRICS_VERSION,
+    CaseResult,
     Comparison,
     EvaluationRun,
     ModelInfo,
@@ -52,12 +55,16 @@ def render(service: PracticeService, step: Step, catalog: dict[str, ModelInfo]) 
             format_func=lambda t: t.label,
             **state.kept(f"eval-techniques-{step.name}", list(DEFAULT_EVALUATED_TECHNIQUES)),
             disabled=disabled or running)
-        if not disabled:
-            st.caption(_estimate(service, step, judge, len(techniques)))
+        setups = _setup_ticks(service, step, disabled or running)
+        if not disabled and setups:
+            st.caption(_estimate(service, step, judge, len(techniques), len(setups)))
+        elif not disabled:
+            st.caption(":red[Tick at least 1 setup.]")
         if st.button("Run evaluation", type="primary", icon=":material/fact_check:",
-                     disabled=disabled or running or not techniques, key=f"eval-run-{step.name}"):
+                     disabled=disabled or running or not techniques or not setups,
+                     key=f"eval-run-{step.name}"):
             state.set_evaluation_job(step, BackgroundJob.launch(
-                lambda progress: service.evaluate(step, judge, techniques, progress)))
+                lambda progress: service.evaluate(step, judge, techniques, progress, setups)))
             st.rerun()
     with right:
         if running:
@@ -67,14 +74,26 @@ def render(service: PracticeService, step: Step, catalog: dict[str, ModelInfo]) 
     _results(service, step)
 
 
-def _estimate(service: PracticeService, step: Step, judge: str, techniques: int) -> str:
-    cases, usd = service.evaluation_estimate(step, judge, techniques)
+def _setup_ticks(service: PracticeService, step: Step, disabled: bool) -> list[str]:
+    """One tick box per test setup, only the first ticked at first (a cheap run); returns the
+    ticked names."""
+    st.caption("Test setups to run")
+    return [name for i, name in enumerate(service.evaluation_setup_names())
+            if st.checkbox(name, disabled=disabled,
+                           **state.kept(f"eval-setup-{step.name}-{name}", i == 0))]
+
+
+def _estimate(service: PracticeService, step: Step, judge: str, techniques: int,
+              setups: int) -> str:
+    cases, usd = service.evaluation_estimate(step, judge, techniques, setups)
     price = f"about ${usd:.2f}" if usd is not None else "price varies (router model)"
     minutes = techniques / 2  # measured: about 30 s per technique (setups run in parallel)
     low = int(minutes)  # not round(): it rounds 1.5 and 2.5 to the same number
     duration = "under a minute" if low < 1 else f"about {low}–{low + 1} min"
     noun = "technique" if techniques == 1 else "techniques"
-    return f"{cases} cases ({techniques} {noun} × the test setups) · {price} · {duration}"
+    setup_noun = "setup" if setups == 1 else "setups"
+    return (f"{cases} {'case' if cases == 1 else 'cases'} ({techniques} {noun} × {setups} "
+            f"{setup_noun}) · {price} · {duration}")
 
 
 @st.fragment(run_every=1)
@@ -96,73 +115,114 @@ def _results(service: PracticeService, step: Step) -> None:
         return
     comparison = service.evaluation_comparison(step)
     if comparison:
-        best = comparison[0]
-        st.markdown(f"**Best for {step.value}:** `{best.model}` · "
-                    f"{_LABELS.get(best.technique, best.technique)} ({best.overall:.2f})")
         st.altair_chart(_chart(comparison, runs[0].threshold), use_container_width=True)
-        st.caption(f"Average judge score over all {len(runs)} saved runs; "
-                   f"the dashed line is the pass mark ({runs[0].threshold}).")
-    with st.expander("Each run and its cases", **state.kept(f"eval-details-{step.name}", False)):
-        run = runs[0]
-        if len(runs) > 1:
-            chosen = st.selectbox("Run", range(len(runs)), key=f"eval-run-pick-{step.name}",
-                                  format_func=lambda i: _run_label(runs[i]))
-            run = runs[chosen]
-        else:
-            st.caption(_run_label(run))
-        _summary_table(run)
-        _details(run)
+    else:
+        st.caption("No run with the current metrics yet. Run the evaluation to fill the chart.")
+    st.caption(f"Saved runs ({len(runs)}), newest first")
+    for run in runs:
+        with st.expander(_run_label(run),
+                         **state.kept(f"eval-run-open-{step.name}-{run.started_at}", False)):
+            _cases(run, f"eval-run-tab-{step.name}-{run.started_at}")
 
 
-def _name(row: Comparison) -> str:
-    return f"{row.model.split('/')[-1]} · {_LABELS.get(row.technique, row.technique)}"
+# Left to right: the least extra instruction first, so the x-axis always reads the same way.
+_TECHNIQUE_ORDER = [PromptTechnique.ZERO_SHOT, PromptTechnique.FEW_SHOT,
+                    PromptTechnique.ROLE_PROMPTING, PromptTechnique.CHAIN_OF_THOUGHT,
+                    PromptTechnique.SELF_CRITIQUE]
+
+
+def _model_name(model: str) -> str:
+    return model.split("/")[-1]
 
 
 def _chart(comparison: list[Comparison], threshold: float) -> alt.LayerChart:
-    rows = [{"Metric": METRICS[key], "Model · technique": _name(row), "Score": round(score, 2)}
-            for row in comparison[:len(_SERIES_COLOURS)] for key, score in row.scores.items()]
-    series = sorted({row["Model · technique"] for row in rows})
-    bars = alt.Chart(pd.DataFrame(rows)).mark_bar(cornerRadiusEnd=4, height={"band": 0.9}).encode(
-        y=alt.Y("Metric:N", title=None, sort=list(METRICS.values())),
-        yOffset=alt.YOffset("Model · technique:N", sort=series),
-        x=alt.X("Score:Q", scale=alt.Scale(domain=[0, 1]), title="Judge score (0–1)"),
-        color=alt.Color("Model · technique:N", sort=series,
-                        scale=alt.Scale(domain=series,
-                                        range=_SERIES_COLOURS[:len(series)]),
-                        legend=alt.Legend(orient="bottom", title=None, columns=2)),
-        tooltip=["Model · technique", "Metric", alt.Tooltip("Score:Q", format=".2f")],
-    )
-    pass_mark = alt.Chart(pd.DataFrame({"Score": [threshold]})).mark_rule(
-        strokeDash=[4, 4], color="#8a8a86").encode(x="Score:Q")
-    return (bars + pass_mark).properties(height=len(rows) * 16 + 40)
+    """One line per model across the prompt techniques; the height is the average of the
+    G-Eval metrics. Hovering a dot lists each metric. The best dot is ringed."""
+    order = [_LABELS[t.value] for t in _TECHNIQUE_ORDER]
+    rows = [{
+        "Model": _model_name(row.model), "Technique": _LABELS.get(row.technique, row.technique),
+        "G-Eval score": round(row.overall, 3),
+        **{METRICS[key]: round(row.scores[key], 2) for key in JUDGED_METRICS if key in row.scores},
+        "Pass rate": f"{row.pass_rate:.0%}", "Cases": row.cases,
+    } for row in comparison if _LABELS.get(row.technique, row.technique) in order]
+    data = pd.DataFrame(rows)
+    models = sorted(data["Model"].unique())
+    colour = alt.Color("Model:N", sort=models, legend=alt.Legend(orient="bottom", title=None),
+                       scale=alt.Scale(domain=models, range=_SERIES_COLOURS[:len(models)]))
+    x = alt.X("Technique:N", sort=order, title=None, scale=alt.Scale(paddingOuter=0.3),
+              axis=alt.Axis(labelAngle=0, labelLimit=140))
+    floor = max(0.0, min(0.5, int(data["G-Eval score"].min() * 10) / 10 - 0.1))
+    scale = alt.Scale(domain=[floor, 1.0], zero=False)  # shared by every layer
+    y = alt.Y("G-Eval score:Q", title="G-Eval score (average of 3 metrics)", scale=scale)
+    tooltip = ["Model", "Technique", alt.Tooltip("G-Eval score:Q", format=".2f"),
+               *[alt.Tooltip(f"{METRICS[key]}:Q", format=".2f") for key in JUDGED_METRICS],
+               "Pass rate", "Cases"]
+    base = alt.Chart(data).encode(x=x, y=y, color=colour)
+    lines = base.mark_line(strokeWidth=2)
+    dots = base.mark_point(filled=True, size=90, opacity=1).encode(tooltip=tooltip)
+    # Model names at the end of each line, in text colour (the line colour is the legend).
+    last = data.assign(position=data["Technique"].map(order.index)).sort_values(
+        "position").groupby("Model", as_index=False).last()
+    names = alt.Chart(last).mark_text(align="left", dx=10, fontSize=12).encode(
+        x=alt.X("Technique:N", sort=order), y=y, text="Model:N")
+    best = data.loc[data["G-Eval score"].idxmax()]
+    best_data = pd.DataFrame([{
+        "Technique": best["Technique"], "G-Eval score": best["G-Eval score"],
+        "Note": f"BestPlanner: {best['Model']} · {best['Technique']} {best['G-Eval score']:.2f}"}])
+    right = order.index(best["Technique"]) > len(order) / 2
+    ring = alt.Chart(best_data).mark_point(size=420, filled=False, strokeWidth=2).encode(
+        x=alt.X("Technique:N", sort=order), y=y)
+    note = alt.Chart(best_data).mark_text(
+        dy=-24, align="right" if right else "left", fontWeight="bold", fontSize=12).encode(
+        x=alt.X("Technique:N", sort=order), y=y, text="Note:N")
+    pass_mark = alt.Chart(pd.DataFrame({"y": [threshold]})).mark_rule(
+        strokeDash=[4, 4], color="#8a8a86").encode(y=alt.Y("y:Q", scale=scale))
+    return (pass_mark + lines + dots + names + ring + note).properties(
+        height=340, padding={"right": 110, "top": 20}).configure_view(stroke=None)
+
+
+def _short_model(model: str) -> str:
+    """`anthropic/claude-haiku-4.5` -> `haiku-4.5`, `openai/gpt-5-nano` -> `gpt-5-nano`."""
+    return model.split("/")[-1].removeprefix("claude-")
+
+
+def _picked(requested: str, answered: list[str]) -> str:
+    """`jev-router → deepseek-v4.1-flash` when a router picked other models, else the name."""
+    picked = [_short_model(m) for m in answered if m != requested]
+    return f"{_short_model(requested)} → {', '.join(picked)}" if picked else _short_model(requested)
 
 
 def _run_label(run: EvaluationRun) -> str:
     when = run.started_at.replace("T", " ")[:16]
-    return f"{when} · planner {run.planning['model']} · judge {run.judge_model} · ${run.cost_usd:.3f}"
+    old = "" if run.metrics_version == METRICS_VERSION else " | old metrics"
+    return (f"{when} | planner: {_picked(run.planning['model'], run.planners_used)} | "
+            f"judge: {_picked(run.judge_model, run.judges_used)} | ${run.cost_usd:.3f}{old}")
 
 
-def _summary_table(run: EvaluationRun) -> None:
-    rows = []
-    for technique, scores in run.summary().items():
-        row = {"Technique": _LABELS.get(technique, technique)}
-        if run.prompts.get(technique, {}).get("own_version"):
-            row["Technique"] += " (own prompt)"
-        for key, (average, pass_rate) in scores.items():
-            row[METRICS[key]] = f"{average:.2f} · {pass_rate:.0%} pass"
-        rows.append(row)
-    st.dataframe(rows, hide_index=True, use_container_width=True)
-    st.caption(f"Score 0–1 averaged over the test setups; a case passes at {run.threshold}.")
+def _cases(run: EvaluationRun, key: str) -> None:
+    """One tab per technique (its name is the title); a tab shows one small card per test
+    setup: its G-Eval scores and one short overall reasoning."""
+    techniques = list(dict.fromkeys(case.technique for case in run.cases))
+    if not techniques:
+        return
+    labels = [_LABELS.get(t, t) for t in techniques]
+    for technique, tab in zip(techniques, st.tabs(labels, **state.kept(key, labels[0]))):
+        with tab:
+            cases = [c for c in run.cases if c.technique == technique]
+            for row in range(0, len(cases), 2):
+                for column, case in zip(st.columns(2), cases[row:row + 2]):
+                    with column, st.container(border=True):
+                        _case_card(case, run.threshold, run.planning["model"])
 
 
-def _details(run: EvaluationRun) -> None:
-    st.markdown("**Each case, with the judge's reasons**")
-    for case in run.cases:
-        st.markdown(f"**{_LABELS.get(case.technique, case.technique)} · {case.setup}**")
-        if case.error:
-            st.error(case.error)
-        for question in case.questions:
-            st.markdown(f"- {question}")
-        for key, score in case.scores.items():
-            mark = "✅" if score.passed else "❌"
-            st.caption(f"{mark} {METRICS[key]} {score.score:.2f}: {score.reason}")
+def _case_card(case: CaseResult, pass_mark: float, planner: str) -> None:
+    st.markdown(f"**{case.setup}**")
+    if case.planned_by and case.planned_by != planner:  # a router picked the model
+        st.caption(f"Planned by {_short_model(case.planned_by)}")
+    if case.error:
+        st.error(case.error)
+        return
+    ds.score_table([(METRICS[k], case.scores[k].score) for k in JUDGED_METRICS
+                    if k in case.scores], pass_mark)
+    if case.summary:
+        st.caption(case.summary)

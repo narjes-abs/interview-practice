@@ -51,6 +51,7 @@ Import them with `from interview_practice.frontend import design_system as ds`.
 | Breadcrumb | `ds.breadcrumb(*trail)` | |
 | Steps | `ds.steps(items, done)` | Progress checklist: the first `done` items get a green tick, the next one a spinner, the rest are greyed out |
 | Score gauge | `ds.score_gauge(score, maximum)` | SVG semicircle with rounded ends |
+| Score table | `ds.score_table(rows, pass_mark)` | Small table of names and scores from 0 to 1; scores under the pass mark show in the danger colour |
 | Required label | `st.text_input(ds.required("Job Title"))` | Adds a red star to any widget label |
 | Messages | `st.error` / `st.warning` / `st.info` / `st.success` | Streamlit alerts; red, yellow and green are set to the danger, warning and success tones in `config.toml` |
 | Swatch | `components.swatch_html(name, colour, text_colour)` | Colour sample; used on the gallery page |

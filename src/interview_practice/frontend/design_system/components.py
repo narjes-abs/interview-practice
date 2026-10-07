@@ -108,6 +108,19 @@ def steps_html(steps: Sequence[str], done: int, tokens: DesignTokens = LIGHT) ->
     return f'<ol class="ds-steps">{"".join(items)}</ol>'
 
 
+def score_table_html(rows: Sequence[tuple[str, float]], pass_mark: float = 0.7,
+                     tokens: DesignTokens = LIGHT) -> str:
+    """A small table of names and scores from 0 to 1; scores under the pass mark show in
+    the danger colour."""
+    danger = tokens.tone("danger").text
+    body = []
+    for label, score in rows:
+        style = f' style="color:{danger}"' if score < pass_mark else ""
+        body.append(f'<tr><td class="ds-scores__label">{escape(label)}</td>'
+                    f'<td class="ds-scores__value"{style}>{score:.2f}</td></tr>')
+    return f'<table class="ds-scores">{"".join(body)}</table>'
+
+
 # ---------- Streamlit wrappers ----------
 
 
@@ -185,3 +198,7 @@ def score_gauge_html(score: float, maximum: float = 100, tokens: DesignTokens = 
 
 def score_gauge(score: float, maximum: float = 100) -> None:
     st.html(score_gauge_html(score, maximum))
+
+
+def score_table(rows: Sequence[tuple[str, float]], pass_mark: float = 0.7) -> None:
+    st.html(score_table_html(rows, pass_mark))

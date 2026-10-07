@@ -1,0 +1,176 @@
+{
+ "started_at": "2026-10-07T12:31:20",
+ "planning": {
+  "model": "typesafe/jev-router",
+  "temperature": 0.8,
+  "max_tokens": 6000,
+  "reasoning_effort": "low"
+ },
+ "judge_model": "typesafe/jev-router",
+ "prompts": {
+  "chain_of_thought": {
+   "own_version": true,
+   "sha256": "c831743ee2a386e6e33902005513fdeb6c3c21db518fdf534ef27697c3f10781"
+  },
+  "role_prompting": {
+   "own_version": true,
+   "sha256": "27fa63677829fa427db5aac81b665e1755a46cbebdaa7d44b69a9059361893e8"
+  },
+  "self_critique": {
+   "own_version": true,
+   "sha256": "4bc0cd2817698089306c57bb3b2ed6edf256b8db5e8abd1baec951d15b454421"
+  }
+ },
+ "cases": [
+  {
+   "setup": "iOS \u00b7 Technical \u00b7 Mid \u00b7 Medium",
+   "technique": "chain_of_thought",
+   "questions": [
+    "How would you use dependency injection to make a SwiftUI view model that fetches account balances testable?",
+    "How would you migrate a completion-handler based network request to async/await?",
+    "How would you design error handling for a REST API client that returns different error codes?"
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "The score is 1.00 because there are no identified irrelevant statements; the response is fully relevant, and the score is already at its maximum."
+    },
+    "role_fit": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "Technical skills questions align with a mid-level iOS role and medium difficulty, covering dependency injection, async/await, and API error handling relevant to the banking app. They require practical experience without exceeding seniority."
+    },
+    "question_quality": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "All three questions are clear, distinct, unnumbered, and free of notes or answers. They are answerable in about two minutes and relevant to the mid-level iOS role."
+    },
+    "focus": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "All three questions match their bracketed topics, each has a single ask, and the topics\u2014dependency injection, async/await, and REST API error handling\u2014come from the job description without duplication."
+    }
+   },
+   "error": "",
+   "topics": [
+    "Dependency injection for testability",
+    "async/await migration",
+    "REST API error handling"
+   ],
+   "summary": "The setup is fully relevant, appropriately difficult, clear, and single-topic, with no weaknesses holding the score back.",
+   "planned_by": "deepseek/deepseek-v4.1-flash",
+   "judged_by": [
+    "openai/gpt-6-luna",
+    "deepseek/deepseek-v4.1-flash"
+   ]
+  },
+  {
+   "setup": "iOS \u00b7 Technical \u00b7 Mid \u00b7 Medium",
+   "technique": "role_prompting",
+   "questions": [
+    "How would you structure dependency injection in a SwiftUI app to make view models testable?",
+    "When using async/await to call a REST API, how do you handle errors and cancellation?",
+    "How would you design a Core Data model to support offline mode in a banking app?"
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "The score is 1.00 because there are no identified irrelevant statements, so the output is fully relevant to the input."
+    },
+    "role_fit": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "Technical skills questions align with the iOS mid-level role and medium difficulty, covering DI, async/await, and Core Data offline design from the job description. Appropriate depth for 3+ years experience."
+    },
+    "question_quality": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "The questions are clear, distinct, appropriately scoped for a two-minute spoken response, unnumbered, and completely free of notes, tags, or answers."
+    },
+    "focus": {
+     "score": 0.6,
+     "passed": false,
+     "reason": "While all topics align well with the job description, the response fails to meet the single-ask requirement by combining multiple asks with 'and'."
+    }
+   },
+   "error": "",
+   "topics": [
+    "Dependency Injection for testability",
+    "Async/await error handling and cancellation",
+    "Core Data for offline storage"
+   ],
+   "summary": "The questions are relevant, role-appropriate, clear, and well-scoped, but some combine multiple asks rather than focusing on a single topic.",
+   "planned_by": "deepseek/deepseek-v4.1-flash",
+   "judged_by": [
+    "openai/gpt-6-luna",
+    "deepseek/deepseek-v4.1-flash",
+    "google/gemini-3.8-flash"
+   ]
+  },
+  {
+   "setup": "iOS \u00b7 Technical \u00b7 Mid \u00b7 Medium",
+   "technique": "self_critique",
+   "questions": [
+    "How would you design a Core Data model to store transaction history for offline access in a banking app?",
+    "How would you use dependency injection to make a view model that fetches account data from a REST API testable?",
+    "How would you handle errors when using async/await to fetch account balances from a REST API in a banking app?"
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "The score is 1.00 because there are no identified irrelevant statements, so the response fully addresses the input."
+    },
+    "role_fit": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "Technical questions on Core Data, dependency injection, and async/await match the iOS banking role, require real mid-level experience, and fit medium difficulty without exceeding seniority."
+    },
+    "question_quality": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "The three questions are clear, distinct, and directly relevant to the mid-level iOS banking role, covering Core Data, dependency injection, and async/await. They are unnumbered, contain no notes or answers, and are answerable in about two minutes each."
+    },
+    "focus": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "Every question draws directly from the job description, focuses on a single distinct topic, and contains only one clear ask without multi-part chaining."
+    }
+   },
+   "error": "",
+   "topics": [
+    "Core Data offline design",
+    "Dependency injection for testability",
+    "async/await error handling"
+   ],
+   "summary": "The setup is clear, focused, appropriately challenging, and closely aligned with the role; no notable issues hold it back.",
+   "planned_by": "deepseek/deepseek-v4.1-flash",
+   "judged_by": [
+    "openai/gpt-6-luna",
+    "deepseek/deepseek-v4.1-flash",
+    "google/gemini-3.8-flash"
+   ]
+  }
+ ],
+ "cost_usd": 0.025379,
+ "threshold": 0.7,
+ "step": "Question planning",
+ "metrics_version": 2
+}

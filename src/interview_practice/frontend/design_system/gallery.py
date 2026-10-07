@@ -71,6 +71,8 @@ def _components() -> None:
     with right:
         _example("Score gauge", "ds.score_gauge(score, maximum)",
                  lambda: ds.score_gauge(75))
+        _example("Score table", "ds.score_table(rows, pass_mark)",
+                 lambda: ds.score_table([("Relevance", 1.0), ("Focus", 0.3)]))
         _example("Controls", 'st.text_input(ds.required("Label")) · st.segmented_control · '
                  "st.button", _controls)
         _example("Messages", "st.error · st.warning · st.info · st.success", _messages)

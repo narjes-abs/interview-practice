@@ -249,3 +249,16 @@ def test_the_prompt_shows_what_the_technique_adds(service, step):
     assert zero.added == ""
     assert chain.added and chain.text.endswith(chain.added)
     assert not zero.text.endswith(chain.added)
+
+
+def test_the_test_setups_can_be_listed_and_chosen_for_the_estimate(service):
+    names = service.evaluation_setup_names()
+    assert len(names) == 4 and len(set(names)) == 4
+    cases, _ = service.evaluation_estimate(Step.QUESTIONS, DEFAULT_JUDGE, techniques=3, setups=2)
+    assert cases == 6
+
+
+def test_an_evaluation_needs_at_least_one_test_setup(service):
+    service.demo_mode = False  # the check comes before any model is called
+    with pytest.raises(EvaluationUnavailable, match="at least 1"):
+        service.evaluate(Step.QUESTIONS, DEFAULT_JUDGE, [PromptTechnique.ZERO_SHOT], setups=[])

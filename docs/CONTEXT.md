@@ -21,6 +21,10 @@ _Avoid_: Bot, assistant, agent
 **Question**:
 One prompt the Interviewer puts to the Candidate during an Interview.
 
+**Topic**:
+The one skill, tool or task a planned Question tests, named in a few words (for example "dependency injection"). Topics come mainly from the Job Description; the CV decides how to probe them. Every Question has its own Topic.
+_Avoid_: Subject, theme
+
 **Answer**:
 The Candidate's reply to one Question.
 

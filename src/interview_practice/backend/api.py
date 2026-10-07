@@ -37,8 +37,11 @@ from interview_practice.backend.features.interview_setup.setup import (
 from interview_practice.backend.features.evaluation.comparison import Comparison
 from interview_practice.backend.features.evaluation.question_planning_eval import (
     DEFAULT_EVALUATED_TECHNIQUES,
+    CaseResult,
     DEFAULT_JUDGE,
+    JUDGED_METRICS,
     METRICS,
+    METRICS_VERSION,
     EvaluationRun,
 )
 from interview_practice.backend.practice_service import (
@@ -61,11 +64,14 @@ __all__ = [
     "EVALUATED_STEPS",
     "GUARDED_INPUTS",
     "INDICATORS",
+    "JUDGED_METRICS",
     "METRICS",
+    "METRICS_VERSION",
     "QUESTION_COUNT_RANGE",
     "START_STEPS",
     "BriefReport",
     "CVReadError",
+    "CaseResult",
     "Comparison",
     "DeveloperSettings",
     "EvaluationRun",

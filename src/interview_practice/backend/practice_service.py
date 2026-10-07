@@ -254,24 +254,37 @@ class PracticeService:
 
     # ---------- evaluation ----------
 
+    @staticmethod
+    def evaluation_setup_names() -> list[str]:
+        """The names of the fixed test setups an evaluation can run."""
+        return [setup.name for setup in question_planning_eval.load_setups()]
+
     def evaluate(self, step: Step, judge_model: str, techniques: list[PromptTechnique],
-                 on_progress: Progress = lambda _: None) -> EvaluationRun:
+                 on_progress: Progress = lambda _: None,
+                 setups: list[str] | None = None) -> EvaluationRun:
         """Run the step's DeepEval evaluation with real models and save the results.
-        Costs money: every setup is planned with every technique, then judged."""
+        Costs money: every chosen test setup (all of them by default, at least 1) is planned
+        with every technique, then judged."""
         if step not in EVALUATED_STEPS:
             raise EvaluationUnavailable(f"The {step.value} step has no DeepEval evaluation yet.")
         if self.demo_mode:
             raise EvaluationUnavailable("Evaluation needs real models: add an OpenRouter key.")
+        try:
+            chosen = (question_planning_eval.select_setups(setups) if setups is not None
+                      else question_planning_eval.load_setups())
+        except ValueError as error:
+            raise EvaluationUnavailable(str(error)) from error
         run = question_planning_eval.run_question_planning_eval(
-            self._llm, self._settings.for_step(step), judge_model, techniques, on_progress)
+            self._llm, self._settings.for_step(step), judge_model, techniques, on_progress,
+            setups=chosen)
         question_planning_eval.save_run(run, self._results_dir)
         return run
 
-    def evaluation_estimate(self, step: Step, judge_model: str, techniques: int
-                            ) -> tuple[int, float | None]:
+    def evaluation_estimate(self, step: Step, judge_model: str, techniques: int,
+                            setups: int | None = None) -> tuple[int, float | None]:
         """(cases, estimated USD) for an evaluation run; USD is None if a price varies."""
         return question_planning_eval.estimate(self._settings.for_step(step).model, judge_model,
-                                               techniques)
+                                               techniques, setups)
 
     def evaluation_runs(self, step: Step) -> list[EvaluationRun]:
         """The step's saved evaluation runs, newest first."""

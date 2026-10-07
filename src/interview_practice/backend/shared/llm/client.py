@@ -27,6 +27,7 @@ class LLMResponse:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     cost_usd: float = 0.0
+    provider: str = ""  # who served the call (e.g. "Together"), when the API says
 
 
 class LLMClient(Protocol):
@@ -45,6 +46,16 @@ class UsageLedger:
 
     def record(self, step: str, response: LLMResponse) -> None:
         self.calls.append((step, response))
+
+    def models_by_step(self) -> dict[str, list[str]]:
+        """The models that actually answered each step, with the provider when known; a
+        router (like Jev Router) shows the model it picked."""
+        result: dict[str, list[str]] = {}
+        for step, response in self.calls:
+            label = response.model + (f" via {response.provider}" if response.provider else "")
+            if label not in result.setdefault(step, []):
+                result[step].append(label)
+        return result
 
     @property
     def total_cost_usd(self) -> float:
