@@ -1,33 +1,25 @@
 """The whole Interview flow, tested through PracticeService only (demo mode)."""
 
 import json
-from string import Template
 
 import pytest
 
 from interview_practice.backend.api import (
-    DEFAULT_JUDGE,
-    EVALUATED_STEPS,
     START_STEPS,
     Brief,
     BriefReport,
-    EvaluationUnavailable,
     Friendliness,
     InterviewReport,
     InterviewStatus,
-    PromptError,
     PromptTechnique,
     Ready,
     SetupRejected,
     Step,
 )
-from interview_practice.backend.bootstrap import DEMO_REPLIES, build_service
+from interview_practice.backend.bootstrap import DEMO_REPLIES
 from interview_practice.backend.features.developer_settings.settings import DeveloperSettings
-from interview_practice.backend.features.interview_history.store import InterviewHistory
-from interview_practice.backend.features.question_bank.store import QuestionBank
-from interview_practice.backend.features.developer_settings.steps import STEPS
 from interview_practice.backend.shared.llm.demo import DemoLLMClient
-from interview_practice.backend.shared.prompting.techniques import SHARED, build_system_prompt
+from interview_practice.backend.shared.prompting.techniques import SHARED
 from interview_practice.backend.features.interview.interviewer.turn import PROMPTS as INTERVIEWER_PROMPTS
 from interview_practice.backend.tests.support import GOOD, POOR, demo_service, make_setup
 
@@ -75,9 +67,7 @@ def test_start_rejects_a_document_with_nothing_left(service):
 
 
 def _service_with_guard_reply(tmp_path, reply: str, settings: DeveloperSettings | None = None):
-    replies = {**DEMO_REPLIES, "safe_guard": lambda messages: reply}
-    return build_service(None, settings or DeveloperSettings(), llm=DemoLLMClient(replies),
-                         bank=QuestionBank(tmp_path), history=InterviewHistory(tmp_path))
+    return demo_service(tmp_path, {"safe_guard": lambda messages: reply}, settings)
 
 
 def test_the_llm_safe_guard_cuts_what_it_quotes(tmp_path):
@@ -175,44 +165,6 @@ def test_a_finished_interview_is_saved_with_its_report(service):
     assert service.past_interview(interview.id).setup.cv == ""
 
 
-def test_the_prompt_shown_is_the_prompt_the_step_sends(service):
-    for step in Step:
-        for technique in PromptTechnique:
-            shown = service.step_prompt(step, technique)
-            assert shown.text == build_system_prompt(STEPS[step].prompts, technique)
-            assert all(path.startswith("backend/") for path in shown.sources)
-
-
-def test_the_default_prompt_names_the_files_it_is_built_from(service):
-    shown = service.step_prompt(Step.SAFE_GUARD, PromptTechnique.FEW_SHOT)
-    assert not shown.own
-    assert shown.sources == ("backend/features/safe_guard/prompts/system.md",
-                             "backend/shared/prompting/prompts/techniques/few_shot.md",
-                             "backend/features/safe_guard/prompts/examples.md")
-    own = service.step_prompt(Step.QUESTIONS, PromptTechnique.SELF_CRITIQUE)
-    assert own.own and own.sources[0].endswith("question_planning/prompts/techniques/"
-                                               "self_critique.md")
-
-
-def test_zero_shot_names_only_the_step_prompt(service):
-    shown = service.step_prompt(Step.REPORT, PromptTechnique.ZERO_SHOT)
-    assert shown.sources == ("backend/features/interview_report/prompts/system.md",)
-
-
-def test_friendliness_prompts_are_listed_separately(service):
-    assert list(service.friendliness_prompts()) == list(Friendliness)
-
-
-@pytest.mark.parametrize("step", list(Step))
-@pytest.mark.parametrize("technique", list(PromptTechnique))
-def test_every_step_and_technique_builds_with_its_placeholders(step, technique):
-    folder = STEPS[step].prompts
-    prompt = build_system_prompt(folder, technique)
-    assert prompt.startswith(folder.raw("system").strip()[:40])
-    placeholders = set(Template(folder.raw("system")).get_identifiers())
-    assert set(Template(prompt).get_identifiers()) == placeholders
-
-
 def test_each_step_uses_its_own_technique(tmp_path):
     seen: dict[str, str] = {}
 
@@ -223,57 +175,15 @@ def test_each_step_uses_its_own_technique(tmp_path):
 
     settings = DeveloperSettings()
     settings.techniques[Step.SAFE_GUARD] = PromptTechnique.CHAIN_OF_THOUGHT
-    service = build_service(None, settings, llm=Recording(DEMO_REPLIES),
-                            bank=QuestionBank(tmp_path), history=InterviewHistory(tmp_path))
+    service = demo_service(tmp_path, settings=settings, llm=Recording(DEMO_REPLIES))
     service.start_interview(make_setup())
     chain = SHARED.raw(PromptTechnique.CHAIN_OF_THOUGHT.prompt_name).strip()
     assert chain in seen["safe_guard"]
     assert chain not in seen["title_variants"]
 
 
-def test_saving_keeps_the_placeholders_the_code_fills(service):
-    with pytest.raises(PromptError, match=r"\$friendliness_rules"):
-        service.save_prompt(Step.INTERVIEWER, PromptTechnique.ZERO_SHOT, "Be an interviewer.")
-
-
-def test_only_question_planning_has_an_evaluation(service):
-    assert EVALUATED_STEPS == (Step.QUESTIONS,)
-    with pytest.raises(EvaluationUnavailable, match="no DeepEval evaluation"):
-        service.evaluate(Step.REPORT, DEFAULT_JUDGE, list(PromptTechnique))
-
-
-def test_demo_mode_cannot_evaluate(service):
-    with pytest.raises(EvaluationUnavailable, match="real models"):
-        service.evaluate(Step.QUESTIONS, DEFAULT_JUDGE, list(PromptTechnique))
-    assert service.evaluation_runs(Step.REPORT) == []
-
-
-@pytest.mark.parametrize("step", [Step.QUESTIONS, Step.INTERVIEWER])
-def test_the_prompt_shows_what_the_technique_adds(service, step):
-    zero = service.step_prompt(step, PromptTechnique.ZERO_SHOT)
-    chain = service.step_prompt(step, PromptTechnique.CHAIN_OF_THOUGHT)
-    assert zero.added == ""
-    assert chain.added and chain.text.endswith(chain.added)
-    assert not zero.text.endswith(chain.added)
-
-
-def test_the_test_setups_can_be_listed_and_chosen_for_the_estimate(service):
-    names = service.evaluation_setup_names()
-    assert len(names) == 4 and len(set(names)) == 4
-    cases, _ = service.evaluation_estimate(Step.QUESTIONS, DEFAULT_JUDGE, techniques=3, setups=2)
-    assert cases == 6
-
-
-def test_an_evaluation_needs_at_least_one_test_setup(service):
-    service.demo_mode = False  # the check comes before any model is called
-    with pytest.raises(EvaluationUnavailable, match="at least 1"):
-        service.evaluate(Step.QUESTIONS, DEFAULT_JUDGE, [PromptTechnique.ZERO_SHOT], setups=[])
-
-
-
-
 def transition_line(friendliness: Friendliness) -> str:
-    return INTERVIEWER_PROMPTS.raw(f"transitions/{friendliness.value.lower()}").strip()
+    return INTERVIEWER_PROMPTS.raw(f"transitions/{friendliness.slug}").strip()
 
 
 LOST = "I don't understand the question, can you give me more context?"
@@ -346,10 +256,9 @@ def test_every_style_says_it_is_moving_on_before_the_next_question(service, frie
 
 def _interviewer_saying(tmp_path, **reply):
     """A demo-mode service whose Interviewer always proposes this reply."""
-    replies = {**DEMO_REPLIES, "interviewer": lambda messages: json.dumps(
+    replies = {"interviewer": lambda messages: json.dumps(
         {"answer_quality": "ok", "end_reason": "", **reply})}
-    return build_service(None, DeveloperSettings(), llm=DemoLLMClient(replies),
-                         bank=QuestionBank(tmp_path), history=InterviewHistory(tmp_path))
+    return demo_service(tmp_path, replies)
 
 
 def test_a_reaction_written_for_a_refused_action_is_dropped(tmp_path):
@@ -367,3 +276,20 @@ def test_a_reaction_for_an_allowed_action_is_kept(tmp_path):
     interview = service.start_interview(_asks(Friendliness.NEUTRAL))
     service.answer(interview, GOOD)
     assert interview.turns[-1].text.startswith("Thanks, that was clear.")
+
+
+def test_a_rude_interviewer_that_wants_to_end_on_the_last_question_lets_it_finish(tmp_path):
+    turns = {"count": 0}
+
+    def interviewer(messages):
+        turns["count"] += 1
+        action = "next" if turns["count"] < 3 else "end"  # tries to end on the last Question
+        return json.dumps({"answer_quality": "poor", "action": action, "reaction": "",
+                           "end_reason": ""})
+
+    service = demo_service(tmp_path, {"interviewer": interviewer})
+    interview = service.start_interview(make_setup(friendliness=Friendliness.RUDE))
+    for _ in range(3):
+        service.answer(interview, POOR)
+    assert interview.status is InterviewStatus.FINISHED
+    assert interview.answered_count == 3

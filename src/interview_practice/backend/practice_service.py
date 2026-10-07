@@ -7,37 +7,26 @@ the Report Model are all inside.
 
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass, replace
-from pathlib import Path
 
 from interview_practice.backend.features.developer_settings.settings import (
     DeveloperSettings,
     Step,
 )
-from interview_practice.backend.features.developer_settings.steps import STEPS
-from interview_practice.backend.features.evaluation import question_planning_eval
-from interview_practice.backend.features.evaluation.comparison import Comparison, compare_runs
-from interview_practice.backend.features.evaluation.question_planning_eval import (
-    EvaluationRun,
-)
 from interview_practice.backend.features.interview.engine import InterviewEngine, TurnOutcome
 from interview_practice.backend.features.interview_history.store import InterviewHistory
 from interview_practice.backend.features.interview.model import Interview, InterviewStatus
-from interview_practice.backend.features.interview.interviewer import turn as interviewer
 from interview_practice.backend.features.interview.question_planning import planner
 from interview_practice.backend.features.interview.question_planning.planner import (
     plan_questions,
 )
 from interview_practice.backend.features.interview_report.generator import full_report
 from interview_practice.backend.features.interview_report.model import InterviewReport
-from interview_practice.backend.features.interview_report.writer import (
-    InlineRunner,
+from interview_practice.backend.features.interview_report.writing.writer import (
     ReportStatus,
     ReportWriter,
 )
 from interview_practice.backend.features.interview_setup.cv_reader import read_cv_pdf
 from interview_practice.backend.features.interview_setup.setup import (
-    Friendliness,
     InputLimits,
     InterviewSetup,
     SetupRejected,
@@ -52,19 +41,7 @@ from interview_practice.backend.features.question_bank.store import QuestionBank
 from interview_practice.backend.features.safe_guard import guard as safe_guard
 from interview_practice.backend.features.safe_guard.guard import SafeGuard
 from interview_practice.backend.shared.llm.client import LLMClient, LLMResponse
-from interview_practice.backend.shared.llm.model_catalog import ModelInfo, load_models
 from interview_practice.backend.shared.prompting.json_output import JSONOutputError
-from interview_practice.backend.shared.prompting.library import PromptFolder
-from interview_practice.backend.shared.prompting.techniques import (
-    SHARED,
-    PromptTechnique,
-    has_own_version,
-    reset_to_default,
-    save_own_version,
-)
-from interview_practice.backend.shared.prompting.techniques import (
-    build_system_prompt as build_prompt,
-)
 
 Progress = Callable[[str], None]
 Note = Callable[[str], None]
@@ -79,50 +56,12 @@ class ReportError(RuntimeError):
     pass
 
 
-class EvaluationUnavailable(RuntimeError):
-    """An evaluation can't run for this step or in this mode; the message says why."""
-
-
-EVALUATED_STEPS = (Step.QUESTIONS,)  # the steps that have a DeepEval evaluation
-
-
-_BACKEND = Path(__file__).resolve().parent
-
-
-@dataclass(frozen=True)
-class StepPrompt:
-    """A prompt as the app sends it, and the file(s) it comes from."""
-
-    label: str
-    sources: tuple[str, ...]  # e.g. ("backend/features/safe_guard/prompts/system.md", ...)
-    text: str
-    own: bool = False  # the step's own version, saved from Developer Settings
-    added: str = ""  # the lines this technique adds to the Zero shot prompt
-
-
-def _added_lines(base: str, text: str) -> str:
-    """The lines of `text` after the lines it shares with `base` from the top."""
-    base_lines, lines = base.splitlines(), text.splitlines()
-    shared = 0
-    while shared < min(len(base_lines), len(lines)) and base_lines[shared] == lines[shared]:
-        shared += 1
-    return "\n".join(lines[shared:]).strip()
-
-
-def _display_path(folder: PromptFolder, name: str) -> str:
-    return folder.path(name).relative_to(_BACKEND.parent).as_posix()
-
-
 class PracticeService:
     def __init__(self, llm: LLMClient, settings: DeveloperSettings, bank: QuestionBank,
-                 history: InterviewHistory, demo_mode: bool,
-                 limits: InputLimits = InputLimits(),
-                 results_dir: Path = question_planning_eval.RESULTS_DIR,
-                 report_writer: ReportWriter | None = None):
+                 history: InterviewHistory, report_writer: ReportWriter,
+                 limits: InputLimits = InputLimits()):
         self._llm, self._settings, self._bank, self._history = llm, settings, bank, history
-        self._reports = report_writer or ReportWriter(InlineRunner())
-        self._limits, self._results_dir = limits, results_dir
-        self.demo_mode = demo_mode
+        self._reports, self._limits = report_writer, limits
 
     # ---------- configuration ----------
 
@@ -134,55 +73,6 @@ class PracticeService:
     def limits(self) -> InputLimits:
         return self._limits
 
-    @staticmethod
-    def available_models() -> tuple[ModelInfo, ...]:
-        """The models our API key can use, with prices (from a local file, no download)."""
-        return load_models()
-
-    def step_prompt(self, step: Step, technique: PromptTechnique) -> StepPrompt:
-        """The system prompt this step sends with this technique, and what the technique
-        adds to the step's Zero shot prompt."""
-        prompt = self._step_prompt(step, technique)
-        base = build_prompt(STEPS[step].prompts, PromptTechnique.ZERO_SHOT)
-        return replace(prompt, added=_added_lines(base, prompt.text))
-
-    @staticmethod
-    def _step_prompt(step: Step, technique: PromptTechnique) -> StepPrompt:
-        folder = STEPS[step].prompts
-        if has_own_version(folder, technique):
-            return StepPrompt(f"{step.value} · {technique.label} (this step's own version)",
-                              (_display_path(folder, technique.prompt_name),),
-                              build_prompt(folder, technique), own=True)
-        sources = [_display_path(folder, "system")]
-        if SHARED.raw(technique.prompt_name).strip():  # zero-shot adds nothing
-            sources.append(_display_path(SHARED, technique.prompt_name))
-        if technique is PromptTechnique.FEW_SHOT and folder.exists("examples"):
-            sources.append(_display_path(folder, "examples"))
-        return StepPrompt(f"{step.value} · {technique.label} (default)", tuple(sources),
-                          build_prompt(folder, technique))
-
-    @staticmethod
-    def save_prompt(step: Step, technique: PromptTechnique, text: str) -> None:
-        """Save the step's own version of its prompt for this technique; other steps and
-        techniques are not affected. Raises PromptError if the `$placeholders` changed."""
-        save_own_version(STEPS[step].prompts, technique, text)
-
-    @staticmethod
-    def reset_prompt(step: Step, technique: PromptTechnique) -> None:
-        """Delete the step's own version; the default built prompt is used again."""
-        reset_to_default(STEPS[step].prompts, technique)
-
-    @staticmethod
-    def friendliness_prompts() -> dict[Friendliness, StepPrompt]:
-        """The Interviewer's behaviour rules per Friendliness, inserted into its prompt."""
-        names = {f: f"friendliness/{f.value.lower()}" for f in Friendliness}
-        return {f: StepPrompt(f"Friendliness: {f.value}",
-                              (_display_path(interviewer.PROMPTS, name),),
-                              interviewer.PROMPTS.raw(name)) for f, name in names.items()}
-
-    @staticmethod
-    def save_friendliness_prompt(friendliness: Friendliness, text: str) -> None:
-        interviewer.PROMPTS.save(f"friendliness/{friendliness.value.lower()}", text)
 
     def read_cv_pdf(self, data: bytes) -> str:
         return read_cv_pdf(data, self._limits)
@@ -242,50 +132,6 @@ class PracticeService:
         self._history.save(interview)  # before the report job, which saves it again
         if interview.status is InterviewStatus.FINISHED:
             self.request_full_report(interview)  # ready by the time the Candidate looks
-
-    # ---------- evaluation ----------
-
-    @staticmethod
-    def evaluation_setup_names() -> list[str]:
-        """The names of the fixed test setups an evaluation can run."""
-        return [setup.name for setup in question_planning_eval.load_setups()]
-
-    def evaluate(self, step: Step, judge_model: str, techniques: list[PromptTechnique],
-                 on_progress: Progress = lambda _: None,
-                 setups: list[str] | None = None) -> EvaluationRun:
-        """Run the step's DeepEval evaluation with real models and save the results.
-        Costs money: every chosen test setup (all of them by default, at least 1) is planned
-        with every technique, then judged."""
-        if step not in EVALUATED_STEPS:
-            raise EvaluationUnavailable(f"The {step.value} step has no DeepEval evaluation yet.")
-        if self.demo_mode:
-            raise EvaluationUnavailable("Evaluation needs real models: add an OpenRouter key.")
-        try:
-            chosen = (question_planning_eval.select_setups(setups) if setups is not None
-                      else question_planning_eval.load_setups())
-        except ValueError as error:
-            raise EvaluationUnavailable(str(error)) from error
-        run = question_planning_eval.run_question_planning_eval(
-            self._llm, self._settings.for_step(step), judge_model, techniques, on_progress,
-            setups=chosen)
-        question_planning_eval.save_run(run, self._results_dir)
-        return run
-
-    def evaluation_estimate(self, step: Step, judge_model: str, techniques: int,
-                            setups: int | None = None) -> tuple[int, float | None]:
-        """(cases, estimated USD) for an evaluation run; USD is None if a price varies."""
-        return question_planning_eval.estimate(self._settings.for_step(step).model, judge_model,
-                                               techniques, setups)
-
-    def evaluation_runs(self, step: Step) -> list[EvaluationRun]:
-        """The step's saved evaluation runs, newest first."""
-        if step not in EVALUATED_STEPS or not self._results_dir.exists():
-            return []
-        return question_planning_eval.load_runs(self._results_dir)
-
-    def evaluation_comparison(self, step: Step) -> list[Comparison]:
-        """Each model and technique tried for the step, best first, over all saved runs."""
-        return compare_runs(self.evaluation_runs(step))
 
     # ---------- history ----------
 

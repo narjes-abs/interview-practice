@@ -45,7 +45,7 @@ class Step(StrEnum):
 
     @property
     def help(self) -> str:
-        return definition(self).help
+        return STEPS[self].help
 
 
 @dataclass(frozen=True)
@@ -98,8 +98,3 @@ _DEFINITIONS = (
 )
 
 STEPS: dict[Step, StepDefinition] = {d.step: d for d in _DEFINITIONS}
-
-
-def definition(step: Step) -> StepDefinition:
-    return STEPS[step]
-

@@ -81,17 +81,16 @@ src/interview_practice/
 │   │   ├── interview_setup/     # setup rules · CV reader · title_variants/
 │   │   ├── safe_guard/          # rules · guard (cleans the whole Interview Setup)
 │   │   ├── interview/           # model (its transitions) · rules · engine · interviewer/ · question_planning/
-│   │   ├── interview_report/    # model · generator · writer (background report jobs)
+│   │   ├── interview_report/    # model · generator · demo · writing/ (background report jobs)
 │   │   ├── interview_history/   # store · cache/history.json (git-ignored, never the CV)
 │   │   ├── evaluation/          # DeepEval for Question planning · dataset/ · prompts/criteria/
 │   │   ├── question_bank/       # store · seed/*.json · cache/ (git-ignored)
-│   │   └── developer_settings/  # steps (each step defined once) · settings
+│   │   └── developer_settings/  # steps (each step defined once) · settings · tools (prompts, models, evaluations)
 │   └── tests/                   # whole-flow tests through PracticeService
 ├── frontend/                    # Streamlit only
 │   ├── app.py                   # entry point: theme and navigation
 │   ├── state.py                 # session state, the session's PracticeService, background jobs by kind
-│   ├── background_job.py        # runs slow work (start, Answer, evaluation) so page switches don't cancel it
-│   ├── watch.py                 # shows work in progress and reruns the page when it is done
+│   ├── background/              # job.py runs slow work (start, Answer, evaluation) so page switches don't cancel it · watch.py shows it and reruns the page when done
 │   ├── design_system/           # tokens · theme · components · gallery · tests/
 │   └── features/                # one page.py per feature (interview_report/ is the Reports page)
 └── tests/                       # architecture rules (frontend uses only backend.api)

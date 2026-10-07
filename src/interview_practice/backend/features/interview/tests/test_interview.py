@@ -3,6 +3,7 @@
 import pytest
 
 from interview_practice.backend.features.interview.model import (
+    DEFAULT_END_REASON,
     Interview,
     InterviewStatus,
     PlannedQuestion,
@@ -109,3 +110,20 @@ def test_abandoning_only_changes_a_running_interview():
     finished.advance(Action.NEXT)
     finished.abandon()
     assert finished.status is InterviewStatus.FINISHED
+
+
+def test_an_interviewer_that_gives_no_reason_still_states_one():
+    interview = _interview(Friendliness.RUDE)
+    interview.advance(Action.END)
+    assert interview.end_reason == DEFAULT_END_REASON
+
+
+def test_a_rude_interviewer_cannot_end_it_on_the_last_question():
+    interview = _interview(Friendliness.RUDE, questions=2)
+    interview.take("next", poor=True)
+    interview.advance(Action.NEXT)
+    assert interview.is_last_question
+    assert Action.END not in interview.allowed_actions()
+    assert interview.take("end", poor=True) is Action.NEXT
+    interview.advance(Action.NEXT)
+    assert interview.status is InterviewStatus.FINISHED

@@ -1,6 +1,7 @@
 """Interview History: every ended Interview, saved to `cache/history.json` (git-ignored).
 
-The CV is never written: a saved Interview always has an empty CV. One file for everyone,
+The CV is never written: a saved Interview always has an empty CV, and its usage ledger keeps
+no model replies (a reply can quote the CV; see `UsageLedger.record`). One file for everyone,
 so this suits local use and demos; hosting for several people needs accounts first
 (see ADR 0002).
 """
@@ -60,7 +61,7 @@ def _from_dict(data: dict) -> Interview:
     usage = UsageLedger()
     for call in data["usage"]:
         step = call.pop("step")
-        usage.record(_LEDGER_LABELS.get(step, step), LLMResponse(**call))
+        usage.record(_LEDGER_LABELS.get(step, step), LLMResponse(**call))  # drops any old reply
     report = data["full_report"]
     return Interview(
         id=data["id"],

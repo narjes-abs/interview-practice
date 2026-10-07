@@ -29,7 +29,7 @@ def clamp_int(value: object, low: int, high: int, default: int) -> int:
     """A model's number, rounded and kept between `low` and `high`; `default` if it is not one."""
     try:
         return max(low, min(high, int(round(float(value)))))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):  # OverflowError: the JSON literal Infinity
         return default
 
 

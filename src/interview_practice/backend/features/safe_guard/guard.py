@@ -33,7 +33,7 @@ log = logging.getLogger(__name__)
 
 PURPOSE = "safe_guard"
 PROMPTS = PromptFolder.beside(__file__)
-ANSWER = "Your Answer"
+ANSWER_LABEL = "Your Answer"  # how a message names the Answer
 ANSWERS = "Answers"  # what the Interviewer step reads; the name its LLM switch is kept under
 
 
@@ -111,13 +111,13 @@ class SafeGuard:
         return Cleaned(remaining, removed, response)
 
     def check_answer(self, text: str, max_chars: int) -> AnswerCheck:
-        problem = too_long(text, ANSWER, max_chars)
+        problem = too_long(text, ANSWER_LABEL, max_chars)
         if problem:
             return AnswerCheck(False, problem)
-        harmful, response = self._find(text, ANSWER, self._llm_check(ANSWERS))
+        harmful, response = self._find(text, ANSWER_LABEL, self._llm_check(ANSWERS))
         _, found = cut(text, harmful)  # a quote that is not in the Answer does not count
         if found:
-            return AnswerCheck(False, f"{ANSWER} looks like it tries to change the app's "
+            return AnswerCheck(False, f"{ANSWER_LABEL} looks like it tries to change the app's "
                                       "instructions. Please rephrase it as normal text.", response)
         return AnswerCheck(True, response=response)
 

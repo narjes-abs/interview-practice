@@ -1,5 +1,7 @@
 """Interview History: ended Interviews saved to a local file, never with the CV."""
 
+import json
+
 from interview_practice.backend.features.interview.model import (
     Interview,
     InterviewStatus,
@@ -48,11 +50,42 @@ def test_saved_interview_loads_back_the_same_without_the_cv(tmp_path):
     assert loaded.ended_at
 
 
+def _written(folder) -> str:
+    """Everything saved to disk under `folder`."""
+    return "".join(p.read_text() for p in folder.rglob("*.json"))
+
+
 def test_the_cv_is_never_written_to_disk(tmp_path):
     InterviewHistory(tmp_path).save(_ended())
-    written = "".join(p.read_text() for p in tmp_path.rglob("*.json"))
+    written = _written(tmp_path)
     assert "Secret CV" not in written
     assert written  # something was saved
+
+
+def test_a_model_reply_that_quotes_the_cv_is_not_written_to_disk(tmp_path):
+    quote = json.dumps({"harmful": [CV]})  # the Safe guard's reply quotes the CV
+    interview = _ended()
+    interview.usage.record("safe_guard", LLMResponse(quote, "typesafe/jev-router", 50, 9, 0.0002))
+    history = InterviewHistory(tmp_path)
+    history.save(interview)
+    assert CV not in _written(tmp_path)
+    loaded = history.get(interview.id)
+    assert loaded.usage.total_cost_usd == interview.usage.total_cost_usd  # cost is kept
+    assert loaded.usage.models_by_step()["safe_guard"] == ["typesafe/jev-router"]
+
+
+def test_an_older_saved_interview_with_reply_texts_still_loads_without_them(tmp_path):
+    history = InterviewHistory(tmp_path)
+    interview = _ended()
+    history.save(interview)
+    path = tmp_path / "cache" / "history.json"
+    saved = json.loads(path.read_text())
+    saved["interviews"][0]["usage"][0]["text"] = "an old reply"
+    path.write_text(json.dumps(saved))
+    loaded = history.get(interview.id)
+    assert loaded.usage.calls[0][1].text == ""
+    history.save(loaded)  # saving again drops the old text from the file
+    assert "an old reply" not in path.read_text()
 
 
 def test_saving_again_updates_the_entry_with_its_report(tmp_path):

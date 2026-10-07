@@ -4,12 +4,7 @@ from dataclasses import dataclass
 
 from interview_practice.backend.features.developer_settings.settings import StepConfig
 from interview_practice.backend.features.interview.interviewer import turn
-from interview_practice.backend.features.interview.model import (
-    Interview,
-    PlannedQuestion,
-    Speaker,
-    Turn,
-)
+from interview_practice.backend.features.interview.model import Interview, PlannedQuestion
 from interview_practice.backend.features.interview.rules import Action
 from interview_practice.backend.features.interview_setup.setup import InputLimits, InterviewSetup
 from interview_practice.backend.features.safe_guard import guard as safe_guard
@@ -31,7 +26,7 @@ class InterviewEngine:
 
     def start(self, setup: InterviewSetup, questions: list[PlannedQuestion]) -> Interview:
         interview = Interview(setup=setup, questions=questions)
-        self._say(interview, f"{turn.opening(interview)}\n\n{_asked(interview, 0)}")
+        interview.say(f"{turn.opening(interview)}\n\n{_asked(interview, 0)}")
         return interview
 
     def answer(self, interview: Interview, text: str) -> TurnOutcome:
@@ -46,14 +41,13 @@ class InterviewEngine:
         if not check.allowed:
             return TurnOutcome(False, check.reason)
 
-        interview.record_answer(text)
         try:
-            proposal = turn.propose(interview, interview.allowed_actions(), self._llm,
+            proposal = turn.propose(interview, text, interview.allowed_actions(), self._llm,
                                     self._config.llm, self._config.technique)
         except turn.UnreadableReply as unreadable:
-            interview.usage.record(turn.PURPOSE, unreadable.response)
-            interview.turns.pop()  # the Answer was not taken; the Candidate sends it again
-            raise
+            interview.usage.record(turn.PURPOSE, unreadable.response)  # the call still cost money
+            raise  # the Answer is not recorded: the Candidate sends it again
+        interview.record_answer(text)  # only now, so any failure above leaves no trace
         interview.usage.record(turn.PURPOSE, proposal.response)
         action = interview.take(proposal.action, proposal.poor)
         # A reaction written for an action the rules refused (a hint for a Neutral Interviewer)
@@ -66,27 +60,20 @@ class InterviewEngine:
         """Move the Interview on, then say what the Interviewer says about it."""
         interview.advance(action, reaction, end_reason)
         if action is Action.END:
-            self._say(interview, reaction or interview.end_reason)
+            interview.say(reaction or interview.end_reason)
         elif action is Action.CLARIFY:
             question = interview.questions[interview.current_index].text
-            self._say(interview, reaction or f"Let me put that another way. {question}",
+            interview.say(reaction or f"Let me put that another way. {question}",
                       clarification=True)
         elif action in (Action.FOLLOW_UP, Action.HINT):
-            self._say(interview, reaction, follow_up=action is Action.FOLLOW_UP,
+            interview.say(reaction, follow_up=action is Action.FOLLOW_UP,
                       hint=action is Action.HINT)
         elif interview.is_over:  # that was the last Question
-            self._say(interview, reaction or "Thank you, that was the last Question.")
+            interview.say(reaction or "Thank you, that was the last Question.")
         else:
             parts = [reaction, turn.transition(interview),
                      _asked(interview, interview.current_index)]
-            self._say(interview, "\n\n".join(part for part in parts if part))
-
-    @staticmethod
-    def _say(interview: Interview, text: str, follow_up: bool = False, hint: bool = False,
-             clarification: bool = False) -> None:
-        interview.turns.append(Turn(Speaker.INTERVIEWER, text, interview.current_index,
-                                    is_follow_up=follow_up, is_hint=hint,
-                                    is_clarification=clarification))
+            interview.say("\n\n".join(part for part in parts if part))
 
 
 def _asked(interview: Interview, index: int) -> str:

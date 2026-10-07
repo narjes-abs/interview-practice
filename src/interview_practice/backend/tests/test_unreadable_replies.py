@@ -12,23 +12,17 @@
 import pytest
 
 from interview_practice.backend.api import Failed, Friendliness, QuestionPlanError
-from interview_practice.backend.bootstrap import DEMO_REPLIES, build_service
-from interview_practice.backend.features.developer_settings.settings import DeveloperSettings
+from interview_practice.backend.bootstrap import DEMO_REPLIES
 from interview_practice.backend.features.interview.interviewer.turn import UnreadableReply
-from interview_practice.backend.features.interview_history.store import InterviewHistory
-from interview_practice.backend.features.question_bank.store import QuestionBank
-from interview_practice.backend.shared.llm.demo import DemoLLMClient
-from interview_practice.backend.tests.support import GOOD, POOR, make_setup
+from interview_practice.backend.tests.support import GOOD, POOR, demo_service, make_setup
 
 GARBAGE = "I am sorry, I cannot do that."
 
 
 def _service(tmp_path, **broken):
     """A demo service whose listed steps (by purpose) answer with `broken[purpose]`."""
-    replies = {**DEMO_REPLIES, **{purpose: (lambda messages, text=text: text)
-                                  for purpose, text in broken.items()}}
-    return build_service(None, DeveloperSettings(), llm=DemoLLMClient(replies),
-                         bank=QuestionBank(tmp_path), history=InterviewHistory(tmp_path))
+    return demo_service(tmp_path, {purpose: (lambda messages, text=text: text)
+                                   for purpose, text in broken.items()})
 
 
 def test_question_planning_with_unreadable_questions_is_a_question_plan_error(tmp_path):
@@ -69,11 +63,9 @@ def test_an_unreadable_interviewer_reply_does_not_take_the_answer(tmp_path, frie
 
 def test_the_candidate_can_send_the_answer_again_once_the_interviewer_answers(tmp_path):
     broken = {"on": True}
-    replies = {**DEMO_REPLIES}
     good = DEMO_REPLIES["interviewer"]
-    replies["interviewer"] = lambda messages: GARBAGE if broken["on"] else good(messages)
-    service = build_service(None, DeveloperSettings(), llm=DemoLLMClient(replies),
-                            bank=QuestionBank(tmp_path), history=InterviewHistory(tmp_path))
+    service = demo_service(tmp_path, {
+        "interviewer": lambda messages: GARBAGE if broken["on"] else good(messages)})
     interview = service.start_interview(make_setup())
     with pytest.raises(UnreadableReply):
         service.answer(interview, GOOD)
@@ -89,3 +81,23 @@ def test_an_unreadable_report_shows_failed(tmp_path):
     for _ in range(3):
         service.answer(interview, GOOD)
     assert isinstance(service.report_status(interview), Failed)
+
+
+def test_a_failed_model_call_does_not_leave_the_answer_in_the_transcript(tmp_path):
+    down = {"on": False}
+    good = DEMO_REPLIES["interviewer"]
+
+    def interviewer(messages):
+        if down["on"]:
+            raise TimeoutError("OpenRouter did not answer")
+        return good(messages)
+
+    service = demo_service(tmp_path, {"interviewer": interviewer})
+    interview = service.start_interview(make_setup())
+    down["on"] = True
+    with pytest.raises(TimeoutError):
+        service.answer(interview, GOOD)
+    assert [t.speaker for t in interview.turns] == ["interviewer"]  # only the opening
+    down["on"] = False
+    assert service.answer(interview, GOOD).accepted  # sent again
+    assert [t.text for t in interview.turns if t.speaker == "candidate"] == [GOOD]

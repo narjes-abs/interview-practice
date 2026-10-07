@@ -26,9 +26,9 @@ def test_every_friendliness_has_an_opening_a_behaviour_and_a_moving_on_prompt():
     from interview_practice.backend.features.interview.interviewer.turn import PROMPTS
     names = set(PROMPTS.names())
     for value in Friendliness:
-        assert f"openings/{value.value.lower()}" in names
-        assert f"friendliness/{value.value.lower()}" in names
-        assert f"transitions/{value.value.lower()}" in names
+        assert f"openings/{value.slug}" in names
+        assert f"friendliness/{value.slug}" in names
+        assert f"transitions/{value.slug}" in names
 
 
 def test_only_cooperative_may_clarify_and_only_once_per_question():
@@ -49,3 +49,10 @@ def test_clarify_becomes_next_when_it_is_not_allowed():
     assert resolve_action("clarify", Friendliness.NEUTRAL, False, 0) is Action.NEXT
     assert resolve_action("clarify", Friendliness.COOPERATIVE, False, 0,
                           clarification_used=True) is Action.NEXT
+
+
+def test_a_rude_interviewer_never_ends_the_interview_on_the_last_question():
+    assert Action.END in allowed_actions(Friendliness.RUDE, False)
+    assert Action.END not in allowed_actions(Friendliness.RUDE, False, last_question=True)
+    assert resolve_action("end", Friendliness.RUDE, False, poor_answers=5,
+                          last_question=True) is Action.NEXT

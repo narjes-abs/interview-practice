@@ -19,6 +19,9 @@ if TYPE_CHECKING:
     from interview_practice.backend.features.interview_report.model import InterviewReport
 
 
+DEFAULT_END_REASON = "The Interviewer ended the Interview after repeated weak Answers."
+
+
 class InterviewStatus(StrEnum):
     IN_PROGRESS = "In progress"
     FINISHED = "Finished"
@@ -84,17 +87,24 @@ class Interview:
         self.turns.append(Turn(Speaker.CANDIDATE, text, self.current_index,
                                is_follow_up=self.follow_up_used))
 
+    def say(self, text: str, follow_up: bool = False, hint: bool = False,
+            clarification: bool = False) -> None:
+        """Add what the Interviewer says to the transcript."""
+        self.turns.append(Turn(Speaker.INTERVIEWER, text, self.current_index,
+                               is_follow_up=follow_up, is_hint=hint,
+                               is_clarification=clarification))
+
     def allowed_actions(self) -> list[Action]:
         """What the Interviewer may do next, by Friendliness and what this Question used up."""
         return allowed_actions(self.setup.friendliness, self.follow_up_used,
-                               self.clarification_used)
+                               self.clarification_used, self.is_last_question)
 
     def take(self, proposed: str, poor: bool) -> Action:
         """Count the latest Answer (a request to clarify is not one) and return the action that
         really happens: the one the Interviewer Model proposed if the rules allow it."""
         poor_answers = self.poor_answers + (1 if poor else 0)
         action = resolve_action(proposed, self.setup.friendliness, self.follow_up_used,
-                                poor_answers, self.clarification_used)
+                                poor_answers, self.clarification_used, self.is_last_question)
         if action is not Action.CLARIFY:
             self.answered.add(self.current_index)
             self.poor_answers = poor_answers
@@ -105,7 +115,7 @@ class Interview:
         after the last Question, or move to the next one."""
         if action is Action.END:
             self.status = InterviewStatus.ENDED_BY_INTERVIEWER
-            self.end_reason = end_reason or reaction
+            self.end_reason = end_reason or reaction or DEFAULT_END_REASON  # always stated
         elif action is Action.CLARIFY:
             self.clarification_used = True
         elif action in (Action.FOLLOW_UP, Action.HINT):
@@ -122,9 +132,13 @@ class Interview:
         if not self.is_over:
             self.status = InterviewStatus.ABANDONED
 
-    def transcript(self) -> str:
+    def transcript(self, pending_answer: str = "") -> str:
+        """The transcript so far; `pending_answer` is an Answer being judged, which is only
+        recorded once it has been (so a failed call leaves nothing behind)."""
         lines = []
         for turn in self.turns:
             who = "Interviewer" if turn.speaker is Speaker.INTERVIEWER else "Candidate"
             lines.append(f"[Q{turn.question_index + 1}] {who}: {turn.text}")
+        if pending_answer:
+            lines.append(f"[Q{self.current_index + 1}] Candidate: {pending_answer}")
         return "\n".join(lines)

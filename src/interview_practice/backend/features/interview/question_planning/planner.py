@@ -53,15 +53,9 @@ def plan_questions(setup: InterviewSetup, technique: PromptTechnique,
     user = PROMPTS.render(
         "user",
         question_count=setup.question_count,
-        job_titles=setup.job_titles_text,
-        seniority=setup.seniority,
-        difficulty=setup.difficulty,
-        role=setup.role,
         examples=(_examples_text(examples) if technique is not PromptTechnique.ZERO_SHOT
                   else "(not used)"),
-        job_description=setup.job_description,
-        company_introduction=setup.company_introduction or "(not provided)",
-        cv=setup.cv,
+        **setup.prompt_values(),
     )
     response = llm.complete(
         [ChatMessage("system", system_prompt(technique)), ChatMessage("user", user)],

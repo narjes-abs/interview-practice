@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from interview_practice.backend.features.interview.model import Interview
 from interview_practice.backend.features.interview.rules import Action
+from interview_practice.backend.features.interview_setup.setup import Friendliness
 from interview_practice.backend.shared.llm.client import (
     ChatMessage,
     LLMClient,
@@ -45,7 +46,7 @@ class Proposal:
 def opening(interview: Interview) -> str:
     setup = interview.setup
     return PROMPTS.render(
-        f"openings/{setup.friendliness.value.lower()}",
+        f"openings/{setup.friendliness.slug}",
         role=setup.role, job_title=setup.job_title.strip(),
         question_count=len(interview.questions),
     ).strip()
@@ -54,24 +55,23 @@ def opening(interview: Interview) -> str:
 def transition(interview: Interview) -> str:
     """The line saying the Interviewer is moving on to the next Question, in its style. The app
     adds it itself, so every style always says so."""
-    return PROMPTS.raw(f"transitions/{interview.setup.friendliness.value.lower()}").strip()
+    return PROMPTS.raw(f"transitions/{interview.setup.friendliness.slug}").strip()
 
 
-def propose(interview: Interview, allowed: list[Action], llm: LLMClient,
+def friendliness_rules_name(friendliness: Friendliness) -> str:
+    """The prompt holding the Interviewer's behaviour rules for this Friendliness."""
+    return f"friendliness/{friendliness.slug}"
+
+
+def propose(interview: Interview, answer: str, allowed: list[Action], llm: LLMClient,
             settings: LLMSettings,
             technique: PromptTechnique = PromptTechnique.ZERO_SHOT) -> Proposal:
+    """Judge the Candidate's latest `answer` (not yet in the transcript) and propose an action."""
     setup = interview.setup
     system = fill(
         build_system_prompt(PROMPTS, technique),
-        role=setup.role,
-        job_titles=setup.job_titles_text,
-        seniority=setup.seniority,
-        difficulty=setup.difficulty,
-        friendliness=setup.friendliness,
-        friendliness_rules=PROMPTS.raw(f"friendliness/{setup.friendliness.value.lower()}"),
-        job_description=setup.job_description,
-        company_introduction=setup.company_introduction or "(not provided)",
-        cv=setup.cv,
+        friendliness_rules=PROMPTS.raw(friendliness_rules_name(setup.friendliness)),
+        **setup.prompt_values(),
     )
     turn = PROMPTS.render(
         "turn",
@@ -81,7 +81,7 @@ def propose(interview: Interview, allowed: list[Action], llm: LLMClient,
         is_last="yes" if interview.is_last_question else "no",
         allowed_actions=", ".join(allowed),
         poor_answers=interview.poor_answers,
-        transcript=interview.transcript(),
+        transcript=interview.transcript(pending_answer=answer),
     )
     response = llm.complete([ChatMessage("system", system), ChatMessage("user", turn)],
                             settings, PURPOSE)

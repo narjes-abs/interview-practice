@@ -16,6 +16,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from interview_practice.backend.features.developer_settings.steps import Step
 from interview_practice.backend.features.interview.question_planning import planner
 from interview_practice.backend.features.interview.question_planning.planner import (
     QuestionPlanError,
@@ -36,7 +37,6 @@ from interview_practice.backend.shared.llm.client import (
     LLMSettings,
 )
 from interview_practice.backend.shared.llm.model_catalog import load_models
-from interview_practice.backend.shared.prompting.json_output import JSONOutputError
 from interview_practice.backend.shared.prompting.library import PromptFolder
 from interview_practice.backend.shared.prompting.techniques import (
     PromptTechnique,
@@ -103,7 +103,7 @@ class EvaluationRun:
     cases: list[CaseResult] = field(default_factory=list)
     cost_usd: float = 0.0
     threshold: float = THRESHOLD
-    step: str = "Question planning"
+    step: str = Step.QUESTIONS.value
     metrics_version: int = METRICS_VERSION
 
     @property
@@ -216,12 +216,7 @@ def _overall_reasoning(llm: LLMClient, judge: LLMSettings, calls: list[LLMRespon
     judge's own reasons (the plain Format check is not part of the judgement)."""
     lines = "\n".join(f"- {METRICS[key]} {scores[key].score:.2f}: {scores[key].reason}"
                       for key in JUDGED_METRICS)
-    prompt = (
-        "You judged the planned interview Questions for one test setup. These are the scores "
-        f"(0 to 1) and your reasons:\n{lines}\n\n"
-        "Write the overall reasoning for the whole setup: one sentence of at most 25 words "
-        "that says what is good and what holds the score back. Do not repeat the numbers and "
-        "do not go through the Questions one by one. Reply with the sentence only.")
+    prompt = CRITERIA.render("overall_reasoning", lines=lines)
     response = llm.complete([ChatMessage("user", prompt)], judge, JUDGE_PURPOSE)
     calls.append(response)
     return response.text.strip().strip('"')
@@ -237,7 +232,7 @@ def _evaluate_case(case_setup: EvalSetup, technique: PromptTechnique, llm: LLMCl
     setup = case_setup.setup
     try:
         plan = plan_questions(setup, technique, case_setup.examples, llm, planning)
-    except (QuestionPlanError, JSONOutputError) as error:
+    except QuestionPlanError as error:
         failed = {key: MetricScore(0.0, False, "Not judged: the plan failed.") for key in METRICS}
         return CaseResult(case_setup.name, technique.value, [], failed, error=str(error))
     calls.append(plan.response)

@@ -1,7 +1,7 @@
 import threading
 import time
 
-from interview_practice.frontend.background_job import BackgroundJob, Jobs
+from interview_practice.frontend.background.job import BackgroundJob, Jobs
 
 
 def _wait(job: BackgroundJob, seconds: float = 5) -> None:

@@ -3,12 +3,23 @@
 Everything else in `backend/` is an implementation detail and may change freely.
 """
 
-from interview_practice.backend.bootstrap import build_service
+from interview_practice.backend.bootstrap import (
+    SharedResources,
+    build_developer_tools,
+    build_service,
+    create_shared,
+)
 from interview_practice.backend.features.developer_settings.settings import (
     GUARDED_INPUTS,
     DeveloperSettings,
 )
 from interview_practice.backend.features.developer_settings.steps import Step
+from interview_practice.backend.features.developer_settings.tools import (
+    EVALUATED_STEPS,
+    DeveloperTools,
+    EvaluationUnavailable,
+    StepPrompt,
+)
 from interview_practice.backend.features.interview.engine import TurnOutcome
 from interview_practice.backend.features.interview.model import (
     Interview,
@@ -19,22 +30,18 @@ from interview_practice.backend.features.interview.model import (
 from interview_practice.backend.features.interview.question_planning.planner import (
     QuestionPlanError,
 )
-from interview_practice.backend.features.interview_history.store import InterviewHistory
 from interview_practice.backend.features.interview_report.model import (
     INDICATORS,
     BriefReport,
     InterviewReport,
 )
-from interview_practice.backend.features.interview_report.writer import (
+from interview_practice.backend.features.interview_report.writing.writer import (
     Brief,
     Failed,
     Ready,
     ReportStatus,
-    ReportWriter,
-    ThreadRunner,
     Writing,
 )
-from interview_practice.backend.features.question_bank.store import QuestionBank
 from interview_practice.backend.features.interview_setup.cv_reader import CVReadError
 from interview_practice.backend.features.interview_setup.setup import (
     QUESTION_COUNT_RANGE,
@@ -56,13 +63,10 @@ from interview_practice.backend.features.evaluation.question_planning_eval impor
     EvaluationRun,
 )
 from interview_practice.backend.practice_service import (
-    EVALUATED_STEPS,
     START_STEPS,
-    EvaluationUnavailable,
     PracticeService,
     ReportError,
     SetupRejected,
-    StepPrompt,
 )
 from interview_practice.backend.shared.llm.client import LLMSettings
 from interview_practice.backend.shared.llm.model_catalog import ModelInfo
@@ -86,13 +90,13 @@ __all__ = [
     "CaseResult",
     "Comparison",
     "DeveloperSettings",
+    "DeveloperTools",
     "EvaluationRun",
     "EvaluationUnavailable",
     "Failed",
     "Friendliness",
     "InputLimits",
     "Interview",
-    "InterviewHistory",
     "InterviewReport",
     "InterviewSetup",
     "InterviewStatus",
@@ -102,21 +106,21 @@ __all__ = [
     "PracticeService",
     "PromptError",
     "PromptTechnique",
-    "QuestionBank",
     "QuestionDifficulty",
     "QuestionPlanError",
     "Ready",
     "ReportError",
     "ReportStatus",
-    "ReportWriter",
     "SeniorityLevel",
     "SetupRejected",
+    "SharedResources",
     "Speaker",
     "Step",
     "StepPrompt",
-    "ThreadRunner",
     "Turn",
     "TurnOutcome",
     "Writing",
+    "build_developer_tools",
     "build_service",
+    "create_shared",
 ]

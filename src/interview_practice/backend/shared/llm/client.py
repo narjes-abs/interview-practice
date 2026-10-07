@@ -1,6 +1,6 @@
 """The LLM seam: one small interface, so any step can be given any model or the demo."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Literal, Protocol
 
 Role = Literal["system", "user", "assistant"]
@@ -45,7 +45,9 @@ class UsageLedger:
     calls: list[tuple[str, LLMResponse]] = field(default_factory=list)
 
     def record(self, step: str, response: LLMResponse) -> None:
-        self.calls.append((step, response))
+        """Keep the call's model, tokens and cost, but not its reply: a reply can quote the
+        Candidate's CV, which must never be stored (the history saves this ledger)."""
+        self.calls.append((step, replace(response, text="")))
 
     def models_by_step(self) -> dict[str, list[str]]:
         """The models that actually answered each step, with the provider when known; a

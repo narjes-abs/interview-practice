@@ -2,23 +2,26 @@
 
 import os
 from collections.abc import Callable
-from typing import Any
+from typing import Any, TypeVar
 
 import streamlit as st
 
 from interview_practice.backend.api import (
     DeveloperSettings,
+    DeveloperTools,
     Interview,
-    InterviewHistory,
     PracticeService,
-    QuestionBank,
-    ReportWriter,
-    ThreadRunner,
+    SharedResources,
+    build_developer_tools,
     build_service,
+    create_shared,
 )
-from interview_practice.frontend.background_job import BackgroundJob, Jobs
+from interview_practice.frontend.background.job import BackgroundJob, Jobs
 
-_SETTINGS, _INTERVIEW, _SERVICE = "developer_settings", "interview", "service"
+T = TypeVar("T")
+
+_SETTINGS, _INTERVIEW = "developer_settings", "interview"
+_SERVICE, _TOOLS = "service", "developer_tools"
 _JOBS, _KEPT = "background_jobs", "kept_values"
 
 
@@ -70,22 +73,32 @@ def developer_settings() -> DeveloperSettings:
 
 
 @st.cache_resource
-def _shared() -> tuple[ReportWriter, InterviewHistory, QuestionBank]:
+def _shared() -> SharedResources:
     """Made once for the whole app, not per rerun or session: a report job must outlive the
     page that asked for it, and every save to a file shares one lock."""
-    return ReportWriter(ThreadRunner()), InterviewHistory(), QuestionBank()
+    return create_shared()
+
+
+def _built(slot: str, build: Callable[[str | None], T]) -> T:
+    """What `build(api_key)` makes, kept for the session and made again only if the key changes."""
+    key = _api_key()
+    held = st.session_state.get(slot)
+    if held is None or held[0] != key:
+        held = (key, build(key))
+        st.session_state[slot] = held
+    return held[1]
 
 
 def service() -> PracticeService:
-    """The session's PracticeService, built once (again only if the API key changes)."""
-    key = _api_key()
-    built = st.session_state.get(_SERVICE)
-    if built is None or built[0] != key:
-        writer, history, bank = _shared()
-        built = (key, build_service(key, developer_settings(), bank=bank, history=history,
-                                    report_writer=writer))
-        st.session_state[_SERVICE] = built
-    return built[1]
+    shared = _shared()
+    return _built(_SERVICE, lambda key: build_service(
+        key, developer_settings(), bank=shared.bank, history=shared.history,
+        report_writer=shared.report_writer))
+
+
+def developer_tools() -> DeveloperTools:
+    """Built the first time Developer Settings is opened, not for every session."""
+    return _built(_TOOLS, lambda key: build_developer_tools(key, developer_settings()))
 
 
 def interview() -> Interview | None:
@@ -96,7 +109,7 @@ def set_interview(value: Interview | None) -> None:
     st.session_state[_INTERVIEW] = value
 
 
-# ---------- background work, by kind and key (see background_job.Jobs) ----------
+# ---------- background work, by kind and key (see background.job.Jobs) ----------
 
 START, ANSWER, EVALUATION = "start", "answer", "evaluation"  # the kinds of background work
 

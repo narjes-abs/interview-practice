@@ -704,9 +704,11 @@ name = "interview-practice"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "altair" },
     { name = "deepeval" },
     { name = "httpx2" },
     { name = "openai" },
+    { name = "pandas" },
     { name = "pypdf" },
     { name = "streamlit" },
 ]
@@ -718,9 +720,11 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "altair", specifier = ">=6.3.0" },
     { name = "deepeval", specifier = ">=4.2.8" },
     { name = "httpx2", specifier = ">=2.13.1" },
     { name = "openai", specifier = ">=3.24.0" },
+    { name = "pandas", specifier = ">=3.0.6" },
     { name = "pypdf", specifier = ">=6.19.0" },
     { name = "streamlit", specifier = ">=1.65.0" },
 ]

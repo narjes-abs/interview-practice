@@ -37,6 +37,11 @@ class Friendliness(StrEnum):
     FRIENDLY = "Friendly"
     COOPERATIVE = "Cooperative"
 
+    @property
+    def slug(self) -> str:
+        """The name of this Friendliness in prompt file names, e.g. `openings/rude.md`."""
+        return self.value.lower()
+
 
 class Document(StrEnum):
     """The Candidate's own texts in an Interview Setup that the Safe guard cleans (the Job Title
@@ -110,6 +115,17 @@ class InterviewSetup:
         if not low <= self.question_count <= high:
             found.append(f"Question Count must be between {low} and {high}.")
         return found
+
+    def prompt_values(self, no_cv: str = "") -> dict[str, str]:
+        """The Setup's values for the `$placeholders` that the step prompts share; `no_cv` is
+        what a prompt says once the CV has been forgotten."""
+        return {
+            "role": self.role, "job_titles": self.job_titles_text, "seniority": self.seniority,
+            "difficulty": self.difficulty, "friendliness": self.friendliness,
+            "job_description": self.job_description,
+            "company_introduction": self.company_introduction or "(not provided)",
+            "cv": self.cv or no_cv,
+        }
 
     def text(self, document: Document) -> str:
         return getattr(self, document.field)

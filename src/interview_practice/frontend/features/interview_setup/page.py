@@ -16,7 +16,8 @@ from interview_practice.backend.api import (
     SetupRejected,
 )
 from interview_practice.frontend import design_system as ds
-from interview_practice.frontend import state, watch
+from interview_practice.frontend import state
+from interview_practice.frontend.background import watch
 from interview_practice.frontend.features.interview_setup import sample
 
 # Widget keys, so the form can be restored and the sample-data button can fill it.

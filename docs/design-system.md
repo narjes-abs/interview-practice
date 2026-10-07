@@ -58,6 +58,6 @@ Import them with `from interview_practice.frontend import design_system as ds`.
 
 ## Rules
 
-- Never hard-code a colour in a page or in the CSS. Add a token instead.
+- Never hard-code a colour in a page or in the CSS. Add a token instead (chart colours are `tokens.chart`).
 - Every component escapes its text, because labels can come from Candidate input. Keep it that way: the tests check it.
 - Pages compose components. New visual patterns go into `components.py`, together with a pure `*_html` builder and a test.

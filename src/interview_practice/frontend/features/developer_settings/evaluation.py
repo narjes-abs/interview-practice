@@ -16,28 +16,25 @@ from interview_practice.backend.api import (
     Comparison,
     EvaluationRun,
     ModelInfo,
-    PracticeService,
+    DeveloperTools,
     PromptTechnique,
     Step,
 )
 from interview_practice.frontend import design_system as ds
-from interview_practice.frontend import state, watch
+from interview_practice.frontend import state
+from interview_practice.frontend.background import watch
 
 _LABELS = {t.value: t.label for t in PromptTechnique}
-# Validated categorical palette (dataviz reference, light surface), assigned in this fixed
-# order to the series sorted by name, so a series keeps its colour when the ranking changes.
-_SERIES_COLOURS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300",
-                   "#4a3aa7", "#e34948"]
 
 
-def render(service: PracticeService, step: Step, catalog: dict[str, ModelInfo]) -> None:
+def render(tools: DeveloperTools, step: Step, catalog: dict[str, ModelInfo]) -> None:
     st.divider()
     ds.section_title("Evaluation", hint="DeepEval · a judge model scores this step")
     if step not in EVALUATED_STEPS:
         st.caption("No DeepEval evaluation for this step yet. Question planning has one.")
-    elif service.demo_mode:
+    elif tools.demo_mode:
         st.caption("Evaluation needs real models: add an OpenRouter key (demo mode is on).")
-    disabled = step not in EVALUATED_STEPS or service.demo_mode
+    disabled = step not in EVALUATED_STEPS or tools.demo_mode
     job = state.job(state.EVALUATION, step)
     running = state.is_running(state.EVALUATION, step)
 
@@ -54,9 +51,9 @@ def render(service: PracticeService, step: Step, catalog: dict[str, ModelInfo]) 
             format_func=lambda t: t.label,
             **state.kept(f"eval-techniques-{step.name}", list(DEFAULT_EVALUATED_TECHNIQUES)),
             disabled=disabled or running)
-        setups = _setup_ticks(service, step, disabled or running)
+        setups = _setup_ticks(tools, step, disabled or running)
         if not disabled and setups:
-            st.caption(_estimate(service, step, judge, len(techniques), len(setups)))
+            st.caption(_estimate(tools, step, judge, len(techniques), len(setups)))
         elif not disabled:
             st.caption(":red[Tick at least 1 setup.]")
         if st.button("Run evaluation", type="primary", icon=":material/fact_check:",
@@ -64,7 +61,7 @@ def render(service: PracticeService, step: Step, catalog: dict[str, ModelInfo]) 
                      key=f"eval-run-{step.name}"):
             state.launch_job(
                 state.EVALUATION,
-                lambda progress: service.evaluate(step, judge, techniques, progress, setups),
+                lambda progress: tools.evaluate(step, judge, techniques, progress, setups),
                 key=step)
             st.rerun()
     with right:
@@ -74,21 +71,21 @@ def render(service: PracticeService, step: Step, catalog: dict[str, ModelInfo]) 
                                 lambda: _progress(step, labels))
         elif job is not None and job.error is not None:
             st.error(f"The evaluation stopped: {job.error}")
-    _results(service, step)
+    _results(tools, step)
 
 
-def _setup_ticks(service: PracticeService, step: Step, disabled: bool) -> list[str]:
+def _setup_ticks(tools: DeveloperTools, step: Step, disabled: bool) -> list[str]:
     """One tick box per test setup, only the first ticked at first (a cheap run); returns the
     ticked names."""
     st.caption("Test setups to run")
-    return [name for i, name in enumerate(service.evaluation_setup_names())
+    return [name for i, name in enumerate(tools.evaluation_setup_names())
             if st.checkbox(name, disabled=disabled,
                            **state.kept(f"eval-setup-{step.name}-{name}", i == 0))]
 
 
-def _estimate(service: PracticeService, step: Step, judge: str, techniques: int,
+def _estimate(tools: DeveloperTools, step: Step, judge: str, techniques: int,
               setups: int) -> str:
-    cases, usd = service.evaluation_estimate(step, judge, techniques, setups)
+    cases, usd = tools.evaluation_estimate(step, judge, techniques, setups)
     price = f"about ${usd:.2f}" if usd is not None else "price varies (router model)"
     minutes = techniques / 2  # measured: about 30 s per technique (setups run in parallel)
     low = int(minutes)  # not round(): it rounds 1.5 and 2.5 to the same number
@@ -107,13 +104,13 @@ def _progress(step: Step, labels: list[str]) -> None:
                  done=max(len(job.steps) - 1, 0))
 
 
-def _results(service: PracticeService, step: Step) -> None:
-    runs = service.evaluation_runs(step)
+def _results(tools: DeveloperTools, step: Step) -> None:
+    runs = tools.evaluation_runs(step)
     if not runs:
         if step in EVALUATED_STEPS:
             st.caption("No saved runs yet.")
         return
-    comparison = service.evaluation_comparison(step)
+    comparison = tools.evaluation_comparison(runs)
     if comparison:
         st.altair_chart(_chart(comparison, runs[0].threshold), use_container_width=True)
     else:
@@ -148,7 +145,7 @@ def _chart(comparison: list[Comparison], threshold: float) -> alt.LayerChart:
     data = pd.DataFrame(rows)
     models = sorted(data["Model"].unique())
     colour = alt.Color("Model:N", sort=models, legend=alt.Legend(orient="bottom", title=None),
-                       scale=alt.Scale(domain=models, range=_SERIES_COLOURS[:len(models)]))
+                       scale=alt.Scale(domain=models, range=list(ds.LIGHT.chart.series[:len(models)])))
     x = alt.X("Technique:N", sort=order, title=None, scale=alt.Scale(paddingOuter=0.3),
               axis=alt.Axis(labelAngle=0, labelLimit=140))
     floor = max(0.0, min(0.5, int(data["G-Eval score"].min() * 10) / 10 - 0.1))
@@ -176,7 +173,7 @@ def _chart(comparison: list[Comparison], threshold: float) -> alt.LayerChart:
         dy=-24, align="right" if right else "left", fontWeight="bold", fontSize=12).encode(
         x=alt.X("Technique:N", sort=order), y=y, text="Note:N")
     pass_mark = alt.Chart(pd.DataFrame({"y": [threshold]})).mark_rule(
-        strokeDash=[4, 4], color="#8a8a86").encode(y=alt.Y("y:Q", scale=scale))
+        strokeDash=[4, 4], color=ds.LIGHT.chart.reference_line).encode(y=alt.Y("y:Q", scale=scale))
     return (pass_mark + lines + dots + names + ring + note).properties(
         height=340, padding={"right": 110, "top": 20}).configure_view(stroke=None)
 

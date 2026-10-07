@@ -132,6 +132,10 @@ _Avoid_: Log, archive, past sessions
 
 ### Models
 
+**Step**:
+One model call in the app's flow, each with its own model, LLM settings, Prompt Technique and prompts: Safe guard, Title Variants, Question planning, the Interviewer and the Report. Defined once, in the Developer Settings.
+_Avoid_: Stage, phase
+
 **Developer Settings**:
 The choices kept apart from the Interview Setup and hidden from the Candidate: which models run each step, their LLM settings, and the prompts.
 _Avoid_: Admin panel, advanced settings

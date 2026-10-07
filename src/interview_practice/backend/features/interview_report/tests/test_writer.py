@@ -6,29 +6,21 @@ import time
 
 import pytest
 
-from interview_practice.backend.api import (
-    Brief,
-    Failed,
-    Ready,
+from interview_practice.backend.api import Brief, Failed, Ready, Writing
+from interview_practice.backend.bootstrap import DEMO_REPLIES
+from interview_practice.backend.features.interview.model import InterviewStatus
+from interview_practice.backend.features.interview_report.writing.writer import (
+    NOT_WRITTEN,
     ReportWriter,
     ThreadRunner,
-    Writing,
 )
-from interview_practice.backend.bootstrap import DEMO_REPLIES, build_service
-from interview_practice.backend.features.developer_settings.settings import DeveloperSettings
-from interview_practice.backend.features.interview.model import InterviewStatus
-from interview_practice.backend.features.interview_history.store import InterviewHistory
-from interview_practice.backend.features.interview_report.writer import NOT_WRITTEN
-from interview_practice.backend.features.question_bank.store import QuestionBank
 from interview_practice.backend.shared.llm.client import LLMResponse
 from interview_practice.backend.shared.llm.demo import DemoLLMClient
-from interview_practice.backend.tests.support import GOOD, make_setup
+from interview_practice.backend.tests.support import GOOD, demo_service, make_setup
 
 
 def _service(tmp_path, llm=None, writer=None):
-    return build_service(None, DeveloperSettings(), llm=llm or DemoLLMClient(DEMO_REPLIES),
-                         bank=QuestionBank(tmp_path), history=InterviewHistory(tmp_path),
-                         report_writer=writer)
+    return demo_service(tmp_path, llm=llm, report_writer=writer)
 
 
 def _finish(service, **setup):

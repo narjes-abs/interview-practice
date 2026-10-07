@@ -41,6 +41,17 @@ class Tones:
 
 
 @dataclass(frozen=True)
+class Chart:
+    """Colours for charts. The series palette is a validated categorical one (light surface),
+    given in this fixed order to series sorted by name, so a series keeps its colour when a
+    ranking changes."""
+
+    series: tuple[str, ...] = ("#2A78D6", "#EB6834", "#1BAF7A", "#EDA100", "#E87BA4", "#008300",
+                               "#4A3AA7", "#E34948")
+    reference_line: str = "#8A8A86"  # e.g. the pass mark
+
+
+@dataclass(frozen=True)
 class Typography:
     family: str = "Inter"
     google_font_url: str = (
@@ -70,6 +81,7 @@ class Spacing:
 class DesignTokens:
     palette: Palette = field(default_factory=Palette)
     tones: Tones = field(default_factory=Tones)
+    chart: Chart = field(default_factory=Chart)
     typography: Typography = field(default_factory=Typography)
     shape: Shape = field(default_factory=Shape)
     spacing: Spacing = field(default_factory=Spacing)

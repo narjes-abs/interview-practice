@@ -9,7 +9,7 @@ import streamlit as st
 from interview_practice.backend.api import (
     GUARDED_INPUTS,
     ModelInfo,
-    PracticeService,
+    DeveloperTools,
     PromptError,
     PromptTechnique,
     Step,
@@ -47,8 +47,8 @@ def _discard(key: str, saved_text: str) -> None:
     state.set_kept(key, saved_text)
 
 
-def _reset(service: PracticeService, step: Step, technique: PromptTechnique, key: str) -> None:
-    service.reset_prompt(step, technique)
+def _reset(tools: DeveloperTools, step: Step, technique: PromptTechnique, key: str) -> None:
+    tools.reset_prompt(step, technique)
     state.forget(key)  # reload the default prompt
     _message(key, "success", "Back to the default prompt.")
 
@@ -100,7 +100,7 @@ def _settings_fields(step: Step, catalog: dict[str, ModelInfo]) -> None:
             **state.kept(f"llm-safe-guard-{step.name}", settings.guards_with_llm(step)))
 
 
-def _prompt_editor(service: PracticeService, step: Step) -> None:
+def _prompt_editor(tools: DeveloperTools, step: Step) -> None:
     """Pick the step's technique and see (and edit) the exact system prompt it sends."""
     settings = state.developer_settings()
     techniques = list(PromptTechnique)
@@ -109,7 +109,7 @@ def _prompt_editor(service: PracticeService, step: Step) -> None:
         format_func=lambda t: t.label, key=f"technique-{step.name}",
         help="The technique this step uses. Below is the full system prompt it sends.")
     settings.techniques[step] = technique
-    prompt = service.step_prompt(step, technique)
+    prompt = tools.step_prompt(step, technique)
     # The technique's lines come at the end of the prompt, below the box's first view.
     if prompt.added:
         st.caption(f"What **{technique.label}** adds at the end of the prompt:")
@@ -123,45 +123,45 @@ def _prompt_editor(service: PracticeService, step: Step) -> None:
         st.caption("**Default:** built from the files below. Saving keeps your text as this "
                    "step's own version for this technique; other steps are not affected.")
     _editor(prompt, f"prompt-{step.name}-{technique.value}",
-            save=lambda text: service.save_prompt(step, technique, text),
+            save=lambda text: tools.save_prompt(step, technique, text),
             where=f"as the {step.value} prompt for {technique.label}",
-            reset=(lambda: _reset(service, step, technique,
+            reset=(lambda: _reset(tools, step, technique,
                                   f"prompt-{step.name}-{technique.value}"))
             if prompt.own else None)
     if step is Step.INTERVIEWER:
-        _friendliness_editor(service)
+        _friendliness_editor(tools)
 
 
-def _friendliness_editor(service: PracticeService) -> None:
+def _friendliness_editor(tools: DeveloperTools) -> None:
     """The behaviour rules per Friendliness, inserted where the prompt says
     `$friendliness_rules`."""
     st.markdown("**Friendliness styles**")
-    prompts = service.friendliness_prompts()
+    prompts = tools.friendliness_prompts()
     style = st.selectbox("Style", list(prompts), format_func=lambda f: f.value,
                          **state.kept("friendliness-style", next(iter(prompts))))
     _editor(prompts[style], f"friendliness-{style.value}",
-            save=lambda text: service.save_friendliness_prompt(style, text),
+            save=lambda text: tools.save_friendliness_prompt(style, text),
             where="to its file")
 
 
 def render() -> None:
     ds.breadcrumb("Developer", "Developer Settings")
-    service = state.service()
-    if service.demo_mode:
+    tools = state.developer_tools()
+    if tools.demo_mode:
         st.info("Demo mode: no OPENROUTER_API_KEY found, so a scripted model answers. Add the key "
                 "to `.streamlit/secrets.toml` or the environment to use real models.")
     else:
         st.success("Connected to OpenRouter.")
 
-    _step_box(service)
+    _step_box(tools)
 
 
 # Each box is a fragment: changing a control reruns only that box, not the whole page.
 
 
 @st.fragment
-def _step_box(service: PracticeService) -> None:
-    catalog = {m.id: m for m in service.available_models()}
+def _step_box(tools: DeveloperTools) -> None:
+    catalog = {m.id: m for m in tools.available_models()}
     with ds.card("step-settings"):
         ds.section_title("Step settings", hint="choose a step, then set it")
         step = st.selectbox("Step", list(Step), format_func=lambda s: s.value,
@@ -172,5 +172,5 @@ def _step_box(service: PracticeService) -> None:
             _settings_fields(step, catalog)
         with right, st.expander("System prompt", icon=":material/description:",
                                 **state.kept("dev-prompt-open", False)):
-            _prompt_editor(service, step)
-        evaluation.render(service, step, catalog)
+            _prompt_editor(tools, step)
+        evaluation.render(tools, step, catalog)

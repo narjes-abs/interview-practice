@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from interview_practice.backend.bootstrap import DEMO_REPLIES, build_service
+from interview_practice.backend.bootstrap import DEMO_REPLIES
 from interview_practice.backend.features.developer_settings.settings import (
     GUARDED_INPUTS,
     DeveloperSettings,
@@ -20,9 +20,7 @@ from interview_practice.backend.features.interview_setup.setup import (
     Document,
     InputLimits,
 )
-from interview_practice.backend.features.question_bank.store import QuestionBank
-from interview_practice.backend.shared.llm.demo import DemoLLMClient
-from interview_practice.backend.tests.support import GOOD, make_setup
+from interview_practice.backend.tests.support import GOOD, demo_service, make_setup
 
 
 def test_every_step_is_defined_once_with_its_own_purpose():
@@ -67,8 +65,7 @@ def test_the_guarded_inputs_are_the_documents_and_the_answers():
 
 
 def test_every_call_in_the_ledger_is_labelled_by_a_steps_purpose(tmp_path):
-    service = build_service(None, DeveloperSettings(), llm=DemoLLMClient(DEMO_REPLIES),
-                            bank=QuestionBank(tmp_path), history=InterviewHistory(tmp_path))
+    service = demo_service(tmp_path)
     interview = service.start_interview(make_setup(question_count=3))
     for _ in range(3):
         service.answer(interview, GOOD)
@@ -78,8 +75,7 @@ def test_every_call_in_the_ledger_is_labelled_by_a_steps_purpose(tmp_path):
 
 def test_an_older_saved_interview_with_the_old_planning_label_still_loads(tmp_path):
     history = InterviewHistory(tmp_path)
-    service = build_service(None, DeveloperSettings(), llm=DemoLLMClient(DEMO_REPLIES),
-                            bank=QuestionBank(tmp_path), history=history)
+    service = demo_service(tmp_path)
     interview = service.start_interview(make_setup(question_count=3))
     service.abandon(interview)
     path = tmp_path / "cache" / "history.json"

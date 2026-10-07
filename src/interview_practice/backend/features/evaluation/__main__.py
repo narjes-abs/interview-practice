@@ -16,7 +16,7 @@ from interview_practice.backend.api import (
     METRICS,
     DeveloperSettings,
     Step,
-    build_service,
+    build_developer_tools,
 )
 
 
@@ -26,8 +26,8 @@ def main() -> int:
     if not key:
         print("Set OPENROUTER_API_KEY first: the evaluation calls real models.")
         return 1
-    service = build_service(key, DeveloperSettings())
-    run = service.evaluate(Step.QUESTIONS, DEFAULT_JUDGE, DEFAULT_EVALUATED_TECHNIQUES, print)
+    tools = build_developer_tools(key, DeveloperSettings())
+    run = tools.evaluate(Step.QUESTIONS, DEFAULT_JUDGE, DEFAULT_EVALUATED_TECHNIQUES, print)
     print(f"\n{'Technique':<18}" + "".join(f"{label:>24}" for label in METRICS.values()))
     for technique, scores in run.summary().items():
         cells = "".join(f"{f'{avg:.2f} ({rate:.0%} pass)':>24}" for avg, rate in scores.values())
