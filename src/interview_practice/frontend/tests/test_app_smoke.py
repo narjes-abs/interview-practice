@@ -23,9 +23,9 @@ TIMEOUT = 30
 
 @pytest.fixture(autouse=True)
 def demo_app(monkeypatch, tmp_path):
-    """Demo mode, with the Interview History and Question Bank in a temporary folder and
-    reports written inline."""
-    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    """Demo mode whatever keys exist on this machine (env var or secrets file), with the
+    Interview History and Question Bank in a temporary folder and reports written inline."""
+    monkeypatch.setattr(state, "_api_key", lambda: None)
     shared = SharedResources(ReportWriter(InlineRunner()), InterviewHistory(tmp_path),
                              QuestionBank(tmp_path))
     monkeypatch.setattr(state, "_shared", lambda: shared)

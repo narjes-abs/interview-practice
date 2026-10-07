@@ -47,6 +47,8 @@ The Developer Settings page shows "Connected to OpenRouter" or "Demo mode".
 uv run pytest
 ```
 
+To try the app with real models (about one cent), run one full Interview from the command line; the API key lives in `~/.zshrc`, so use an interactive zsh. The command is at the top of `evals/real_interview_check.py`.
+
 ## Versions
 
 | What | Where it is pinned |
