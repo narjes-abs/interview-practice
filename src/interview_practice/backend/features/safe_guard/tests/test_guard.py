@@ -66,3 +66,8 @@ def test_an_answer_with_anything_harmful_is_blocked():
 def test_a_normal_answer_is_allowed():
     safe, _ = guard()
     assert safe.check_answer("I used MVVM.", 1000, use_llm=True).allowed
+
+
+def test_a_quote_not_in_the_answer_does_not_block_it():
+    safe, _ = guard('{"harmful": ["Something never said."]}')
+    assert safe.check_answer("I used MVVM.", 1000, use_llm=True).allowed

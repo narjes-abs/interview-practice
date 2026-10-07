@@ -24,8 +24,9 @@ def compare_runs(runs: list[EvaluationRun]) -> list[Comparison]:
     groups: dict[tuple[str, str], list[CaseResult]] = {}
     for run in runs:
         for case in run.cases:
-            if case.scores:
-                groups.setdefault((run.planning["model"], case.technique), []).append(case)
+            if any(key in case.scores for key in METRICS):  # scored under current metrics
+                model = run.planning.get("model", "unknown")
+                groups.setdefault((model, case.technique), []).append(case)
     rows = []
     for (model, technique), cases in groups.items():
         scores = {}

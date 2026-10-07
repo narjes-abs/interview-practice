@@ -62,7 +62,8 @@ class SafeGuard:
         if problem:
             return AnswerCheck(False, problem)
         harmful, response = self._find(text, ANSWER, use_llm)
-        if harmful:
+        _, found = cut(text, harmful)  # a quote that is not in the Answer does not count
+        if found:
             return AnswerCheck(False, f"{ANSWER} looks like it tries to change the app's "
                                       "instructions. Please rephrase it as normal text.", response)
         return AnswerCheck(True, response=response)

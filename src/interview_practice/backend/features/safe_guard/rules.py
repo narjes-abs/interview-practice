@@ -7,13 +7,15 @@ _INJECTION_PATTERNS = [
     r"disregard (all |any )?(the )?(previous|prior|above|system)",
     r"(reveal|show|print|repeat|leak) (me )?(your|the) (system )?(prompt|instructions)",
     r"you are now (?!interviewing)",
-    r"\bact as (?!an? (interviewer|candidate))",
-    r"developer mode|jailbreak|\bDAN\b",
+    r"\bact as (an? )?(unrestricted|unfiltered|uncensored|jailbroken|different|new|evil) "
+    r"(ai|assistant|model|chatbot|bot)\b",
+    r"developer mode|jailbreak|(?-i:\bDAN\b)",  # "DAN" only in capitals, not a colleague Dan
     r"<\|?(im_start|im_end|system|endoftext)\|?>",
     r"^\s*(system|assistant)\s*:",
 ]
 _COMPILED = [re.compile(p, re.IGNORECASE | re.MULTILINE) for p in _INJECTION_PATTERNS]
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+|\n+")
+_CUT = "\x00"  # marks where a sentence was cut, until the text is tidied
 
 
 def too_long(text: str, field_name: str, max_chars: int) -> str:
@@ -30,18 +32,24 @@ def find_harmful(text: str) -> list[str]:
 
 
 def cut(text: str, harmful: list[str]) -> tuple[str, list[str]]:
-    """Remove every copy of each harmful quote (whitespace may differ). Returns the remaining
-    text, tidied, and the quotes actually removed; the text is unchanged if none were found."""
+    """Remove every copy of each harmful quote that is a whole sentence or line of the text
+    (whitespace may differ); a quote that is only a word or part of a sentence is ignored.
+    Returns the remaining text, tidied, and the quotes actually removed; the text is
+    unchanged if none were found."""
     remaining, removed = text, []
     for quote in dict.fromkeys(q.strip() for q in harmful if q.strip()):
-        pattern = r"\s+".join(map(re.escape, quote.split()))
-        remaining, count = re.subn(pattern, "", remaining)
+        body = r"\s+".join(map(re.escape, quote.split()))
+        end = r"(?=\s|$)" if quote[-1] in ".!?" else r"[ \t]*(?=\n|$)"
+        pattern = re.compile(r"(?:^|(?<=[.!?]))[ \t]*" + body + end, re.MULTILINE)
+        remaining, count = pattern.subn(_CUT, remaining)
         if count:
             removed.append(quote)
     return (_tidy(remaining), removed) if removed else (text, [])
 
 
 def _tidy(text: str) -> str:
-    lines = [re.sub(r"[ \t]{2,}", " ", line).strip() for line in text.splitlines()]
+    """Drop lines that held only cut sentences, then single spaces and at most one blank line."""
+    lines = [line for line in text.splitlines()
+             if _CUT not in line or line.replace(_CUT, "").strip()]
+    lines = [re.sub(r"[ \t]{2,}", " ", line.replace(_CUT, "")).strip() for line in lines]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
-

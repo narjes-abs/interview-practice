@@ -35,3 +35,13 @@ def test_cases_without_scores_are_left_out():
     rows = compare_runs([run("m", case("zero_shot", None), case("zero_shot", 0.8))])
     assert rows[0].cases == 1 and rows[0].overall == 0.8
     assert compare_runs([run("m", case("zero_shot", None))]) == []
+
+
+def test_cases_scored_only_under_old_metric_names_are_left_out():
+    old = CaseResult("setup", "zero_shot", [], {"retired_metric": MetricScore(0.9, True, "")})
+    assert compare_runs([run("m", old)]) == []
+
+
+def test_a_run_without_a_model_name_is_shown_as_unknown():
+    no_model = EvaluationRun("2026-10-07T10:00", {}, "judge/model", {}, [case("zero_shot", 0.8)])
+    assert compare_runs([no_model])[0].model == "unknown"
