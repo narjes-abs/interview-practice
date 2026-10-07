@@ -145,7 +145,9 @@ def _form(service: PracticeService) -> None:
         st.session_state[_PROBLEMS] = setup.problems(limits)
         if not st.session_state[_PROBLEMS]:
             state.set_start_job(BackgroundJob.launch(
-                lambda progress: service.start_interview(setup, on_progress=progress)))
+                lambda progress, note: service.start_interview(setup, on_progress=progress,
+                                                               on_note=note),
+                with_notes=True))
             st.rerun(scope="app")
     if st.session_state.get(_PROBLEMS):
         _show_problems(st.session_state[_PROBLEMS])
@@ -178,3 +180,5 @@ def _start_progress() -> None:
     with ds.card("start-progress"):
         ds.section_title("Preparing your Interview…")
         ds.steps(START_STEPS, done=max(len(job.steps) - 1, 0))
+        for note in job.notes:
+            st.caption(f":material/shield: {note}")

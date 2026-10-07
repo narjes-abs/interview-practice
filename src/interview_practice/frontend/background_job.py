@@ -16,6 +16,7 @@ Progress = Callable[[str], None]
 @dataclass
 class BackgroundJob:
     steps: list[str] = field(default_factory=list)  # progress reported so far
+    notes: list[str] = field(default_factory=list)  # short notes for the Candidate
     result: Any = None
     error: Exception | None = None
     finished: bool = False
@@ -25,15 +26,17 @@ class BackgroundJob:
         return not self.finished
 
     @classmethod
-    def launch(cls, work: Callable[[Progress], Any]) -> "BackgroundJob":
-        """Run `work(progress)` in a thread; `progress(step)` adds to `steps`."""
+    def launch(cls, work: Callable[..., Any], *, with_notes: bool = False) -> "BackgroundJob":
+        """Run `work(progress)` in a thread (or `work(progress, note)` with notes);
+        `progress(step)` adds to `steps`, `note(text)` to `notes`."""
         job = cls()
-        threading.Thread(target=job._run, args=(work,), daemon=True).start()
+        threading.Thread(target=job._run, args=(work, with_notes), daemon=True).start()
         return job
 
-    def _run(self, work: Callable[[Progress], Any]) -> None:
+    def _run(self, work: Callable[..., Any], with_notes: bool) -> None:
         try:
-            self.result = work(self.steps.append)
+            self.result = (work(self.steps.append, self.notes.append) if with_notes
+                           else work(self.steps.append))
         except Exception as error:  # shown on the page once the job finishes
             self.error = error
         finally:

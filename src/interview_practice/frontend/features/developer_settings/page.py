@@ -1,5 +1,5 @@
 """Developer Settings page: pick a step, then set its model, LLM settings, prompt technique
-and system prompt, and run its evaluation, in one box; plus the LLM security check."""
+and system prompt, and run its evaluation, in one box."""
 
 from collections.abc import Callable
 from dataclasses import replace
@@ -7,6 +7,7 @@ from dataclasses import replace
 import streamlit as st
 
 from interview_practice.backend.api import (
+    GUARDED_INPUTS,
     ModelInfo,
     PracticeService,
     PromptError,
@@ -90,6 +91,15 @@ def _settings_fields(step: Step, catalog: dict[str, ModelInfo]) -> None:
                          format_func=lambda e: e or "model default", key=f"effort-{step.name}")
     settings.steps[step] = replace(current, model=model, temperature=temperature, top_p=top_p,
                                    max_tokens=int(max_tokens), reasoning_effort=effort)
+    if step in GUARDED_INPUTS:
+        fields = ", ".join(GUARDED_INPUTS[step])
+        action = ("asks you to rephrase an Answer that has any" if step is Step.INTERVIEWER
+                  else "removes harmful sentences before this step reads it")
+        settings.llm_safe_guard[step] = st.toggle(
+            "LLM safe guard",
+            help=f"Checks only your own text ({fields}) for prompt injection or abuse and "
+                 f"{action}. Free rule checks always run.",
+            **state.kept(f"llm-safe-guard-{step.name}", settings.guards_with_llm(step)))
 
 
 def _prompt_editor(service: PracticeService, step: Step) -> None:
@@ -120,13 +130,13 @@ def _prompt_editor(service: PracticeService, step: Step) -> None:
 def _friendliness_editor(service: PracticeService) -> None:
     """The behaviour rules per Friendliness, inserted where the prompt says
     `$friendliness_rules`."""
-    with st.expander("Friendliness styles"):
-        prompts = service.friendliness_prompts()
-        style = st.selectbox("Style", list(prompts), format_func=lambda f: f.value,
-                             **state.kept("friendliness-style", next(iter(prompts))))
-        _editor(prompts[style], f"friendliness-{style.value}",
-                save=lambda text: service.save_friendliness_prompt(style, text),
-                where="to its file")
+    st.markdown("**Friendliness styles**")
+    prompts = service.friendliness_prompts()
+    style = st.selectbox("Style", list(prompts), format_func=lambda f: f.value,
+                         **state.kept("friendliness-style", next(iter(prompts))))
+    _editor(prompts[style], f"friendliness-{style.value}",
+            save=lambda text: service.save_friendliness_prompt(style, text),
+            where="to its file")
 
 
 def render() -> None:
@@ -138,21 +148,10 @@ def render() -> None:
     else:
         st.success("Connected to OpenRouter.")
 
-    _safety()
     _step_box(service)
 
 
 # Each box is a fragment: changing a control reruns only that box, not the whole page.
-
-
-@st.fragment
-def _safety() -> None:
-    settings = state.developer_settings()
-    with ds.card("general"):
-        ds.section_title("Safety")
-        settings.use_llm_guard = st.toggle(
-            "LLM safe guard", settings.use_llm_guard,
-            help="Rule checks always run. This adds a model check of every Candidate text.")
 
 
 @st.fragment
@@ -166,6 +165,7 @@ def _step_box(service: PracticeService) -> None:
         left, right = st.columns([5, 7], gap="large")
         with left:
             _settings_fields(step, catalog)
-        with right:
+        with right, st.expander("System prompt", icon=":material/description:",
+                                **state.kept("dev-prompt-open", False)):
             _prompt_editor(service, step)
         evaluation.render(service, step, catalog)
