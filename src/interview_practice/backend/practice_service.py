@@ -48,8 +48,8 @@ from interview_practice.backend.features.interview_setup.title_variants.suggest 
     suggest_title_variants,
 )
 from interview_practice.backend.features.question_bank.store import QuestionBank
-from interview_practice.backend.features.security_guard import guard as security_guard
-from interview_practice.backend.features.security_guard.guard import InputGuard
+from interview_practice.backend.features.safe_guard import guard as safe_guard
+from interview_practice.backend.features.safe_guard.guard import SafeGuard
 from interview_practice.backend.shared.llm.client import LLMClient, LLMResponse
 from interview_practice.backend.shared.llm.model_catalog import ModelInfo, load_models
 from interview_practice.backend.shared.prompting.json_output import JSONOutputError
@@ -99,7 +99,7 @@ class StepPrompt:
     """A prompt as the app sends it, and the file(s) it comes from."""
 
     label: str
-    sources: tuple[str, ...]  # e.g. ("backend/features/security_guard/prompts/system.md", ...)
+    sources: tuple[str, ...]  # e.g. ("backend/features/safe_guard/prompts/system.md", ...)
     text: str
     own: bool = False  # the step's own version, saved from Developer Settings
 
@@ -109,7 +109,7 @@ _STEP_PROMPTS = {
     Step.REPORT: report.PROMPTS,
     Step.QUESTIONS: planner.PROMPTS,
     Step.TITLE_VARIANTS: title_variants.PROMPTS,
-    Step.GUARD: security_guard.PROMPTS,
+    Step.SAFE_GUARD: safe_guard.PROMPTS,
 }
 
 
@@ -292,14 +292,14 @@ class PracticeService:
 
     # ---------- internals ----------
 
-    def _guard(self) -> InputGuard:
-        return InputGuard(self._llm, self._settings.for_step(Step.GUARD),
+    def _safe_guard(self) -> SafeGuard:
+        return SafeGuard(self._llm, self._settings.for_step(Step.SAFE_GUARD),
                           use_llm=self._settings.use_llm_guard,
-                          technique=self._settings.technique_for(Step.GUARD))
+                          technique=self._settings.technique_for(Step.SAFE_GUARD))
 
     def _engine(self) -> InterviewEngine:
         return InterviewEngine(self._llm, self._settings.for_step(Step.INTERVIEWER),
-                               self._guard(), self._limits,
+                               self._safe_guard(), self._limits,
                                self._settings.technique_for(Step.INTERVIEWER))
 
     def _guard_documents(self, setup: InterviewSetup, calls: list) -> None:
@@ -310,11 +310,11 @@ class PracticeService:
              self._limits.company_introduction_chars),
             ("CV", setup.cv, self._limits.cv_chars),
         ]
-        guard = self._guard()
+        guard = self._safe_guard()
         with ThreadPoolExecutor(max_workers=len(documents)) as pool:
             checks = list(pool.map(
                 lambda d: guard.check(text=d[1], field_name=d[0], max_chars=d[2]), documents))
-        calls += [("guard", response) for _, response in checks if response]
+        calls += [("safe_guard", response) for _, response in checks if response]
         blocked = [verdict.reason for verdict, _ in checks if not verdict.allowed]
         if blocked:
             raise SetupRejected(blocked)

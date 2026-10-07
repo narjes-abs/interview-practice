@@ -33,7 +33,7 @@ class LLMResponse:
 class LLMClient(Protocol):
     def complete(self, messages: list[ChatMessage], settings: LLMSettings,
                  purpose: str) -> LLMResponse:
-        """Run one chat completion. `purpose` names the step (e.g. "guard"); real
+        """Run one chat completion. `purpose` names the step (e.g. "safe_guard"); real
         clients may ignore it, the demo client uses it to pick a scripted reply."""
         ...
 

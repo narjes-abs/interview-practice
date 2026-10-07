@@ -1,6 +1,6 @@
-"""InputGuard: the free rule checks first, then an optional LLM check."""
+"""Safe guard: the free rule checks first, then an optional LLM check."""
 
-from interview_practice.backend.features.security_guard.rules import (
+from interview_practice.backend.features.safe_guard.rules import (
     ALLOWED,
     GuardVerdict,
     rule_check,
@@ -21,11 +21,11 @@ from interview_practice.backend.shared.prompting.techniques import (
     build_system_prompt,
 )
 
-PURPOSE = "guard"
+PURPOSE = "safe_guard"
 PROMPTS = PromptFolder.beside(__file__)
 
 
-class InputGuard:
+class SafeGuard:
     def __init__(self, llm: LLMClient, settings: LLMSettings, use_llm: bool = True,
                  technique: PromptTechnique = PromptTechnique.ZERO_SHOT):
         self._llm, self._settings, self._use_llm = llm, settings, use_llm

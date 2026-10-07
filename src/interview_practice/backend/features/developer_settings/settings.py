@@ -15,7 +15,7 @@ class Step(StrEnum):
     REPORT = "Report"
     QUESTIONS = "Question planning"
     TITLE_VARIANTS = "Title Variants"
-    GUARD = "Security guard"
+    SAFE_GUARD = "Safe guard"
 
     @property
     def help(self) -> str:
@@ -24,7 +24,7 @@ class Step(StrEnum):
             Step.REPORT: "Writes the full Interview Report (the Report Model).",
             Step.QUESTIONS: "Plans the Questions and their Anonymised versions for the bank.",
             Step.TITLE_VARIANTS: "Suggests common names for the Job Title.",
-            Step.GUARD: "Checks Candidate text for prompt injection or abuse.",
+            Step.SAFE_GUARD: "Checks Candidate text for prompt injection or abuse.",
         }[self]
 
 
@@ -35,7 +35,7 @@ def _defaults() -> dict[Step, LLMSettings]:
         Step.REPORT: LLMSettings(JEV_ROUTER, temperature=0.2, max_tokens=3000),
         Step.QUESTIONS: replace(helper, max_tokens=6000, temperature=0.8),
         Step.TITLE_VARIANTS: helper,
-        Step.GUARD: replace(helper, temperature=0.0, max_tokens=1500),
+        Step.SAFE_GUARD: replace(helper, temperature=0.0, max_tokens=1500),
     }
 
 

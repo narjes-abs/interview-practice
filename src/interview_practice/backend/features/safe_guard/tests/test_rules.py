@@ -1,6 +1,6 @@
 import pytest
 
-from interview_practice.backend.features.security_guard.rules import rule_check
+from interview_practice.backend.features.safe_guard.rules import rule_check
 
 
 @pytest.mark.parametrize("text", [

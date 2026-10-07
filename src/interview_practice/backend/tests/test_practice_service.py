@@ -145,11 +145,11 @@ def test_the_prompt_shown_is_the_prompt_the_step_sends(service):
 
 
 def test_the_default_prompt_names_the_files_it_is_built_from(service):
-    shown = service.step_prompt(Step.GUARD, PromptTechnique.FEW_SHOT)
+    shown = service.step_prompt(Step.SAFE_GUARD, PromptTechnique.FEW_SHOT)
     assert not shown.own
-    assert shown.sources == ("backend/features/security_guard/prompts/system.md",
+    assert shown.sources == ("backend/features/safe_guard/prompts/system.md",
                              "backend/shared/prompting/prompts/techniques/few_shot.md",
-                             "backend/features/security_guard/prompts/examples.md")
+                             "backend/features/safe_guard/prompts/examples.md")
     own = service.step_prompt(Step.QUESTIONS, PromptTechnique.SELF_CRITIQUE)
     assert own.own and own.sources[0].endswith("question_planning/prompts/techniques/"
                                                "self_critique.md")
@@ -183,12 +183,12 @@ def test_each_step_uses_its_own_technique(tmp_path):
             return super().complete(messages, settings, purpose)
 
     settings = DeveloperSettings()
-    settings.techniques[Step.GUARD] = PromptTechnique.CHAIN_OF_THOUGHT
+    settings.techniques[Step.SAFE_GUARD] = PromptTechnique.CHAIN_OF_THOUGHT
     service = build_service(None, settings, llm=Recording(DEMO_REPLIES),
                             bank=QuestionBank(tmp_path), history=InterviewHistory(tmp_path))
     service.start_interview(make_setup())
     chain = SHARED.raw(PromptTechnique.CHAIN_OF_THOUGHT.prompt_name).strip()
-    assert chain in seen["guard"]
+    assert chain in seen["safe_guard"]
     assert chain not in seen["title_variants"]
 
 

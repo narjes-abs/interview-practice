@@ -16,7 +16,7 @@ from interview_practice.backend.features.interview.rules import (
     resolve_action,
 )
 from interview_practice.backend.features.interview_setup.setup import InputLimits, InterviewSetup
-from interview_practice.backend.features.security_guard.guard import InputGuard
+from interview_practice.backend.features.safe_guard.guard import SafeGuard
 from interview_practice.backend.shared.llm.client import LLMClient, LLMSettings
 from interview_practice.backend.shared.prompting.techniques import PromptTechnique
 
@@ -28,7 +28,7 @@ class TurnOutcome:
 
 
 class InterviewEngine:
-    def __init__(self, llm: LLMClient, settings: LLMSettings, guard: InputGuard,
+    def __init__(self, llm: LLMClient, settings: LLMSettings, guard: SafeGuard,
                  limits: InputLimits = InputLimits(),
                  technique: PromptTechnique = PromptTechnique.ZERO_SHOT):
         self._llm, self._settings, self._guard, self._limits = llm, settings, guard, limits
@@ -47,7 +47,7 @@ class InterviewEngine:
             return TurnOutcome(False, "Please type an Answer first.")
         verdict, guard_response = self._guard.check(text, "Your Answer", self._limits.answer_chars)
         if guard_response:
-            interview.usage.record("guard", guard_response)
+            interview.usage.record("safe_guard", guard_response)
         if not verdict.allowed:
             return TurnOutcome(False, verdict.reason)
 

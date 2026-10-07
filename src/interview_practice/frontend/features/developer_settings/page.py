@@ -151,7 +151,7 @@ def _safety() -> None:
     with ds.card("general"):
         ds.section_title("Safety")
         settings.use_llm_guard = st.toggle(
-            "LLM security check", settings.use_llm_guard,
+            "LLM safe guard", settings.use_llm_guard,
             help="Rule checks always run. This adds a model check of every Candidate text.")
 
 
