@@ -69,7 +69,8 @@ def plan_questions(setup: InterviewSetup, technique: PromptTechnique,
         if not isinstance(item, dict) or not str(item.get("text", "")).strip():
             continue
         kind = str(item.get("kind") or "general")
-        questions.append(PlannedQuestion(text=str(item["text"]).strip(), kind=kind))
+        questions.append(PlannedQuestion(text=str(item["text"]).strip(), kind=kind,
+                                         topic=str(item.get("topic") or "").strip()))
         generic = str(item.get("anonymised") or "").strip()
         if generic:
             anonymised.append(BankQuestion(

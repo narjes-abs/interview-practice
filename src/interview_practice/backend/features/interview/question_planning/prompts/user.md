@@ -26,4 +26,4 @@ $cv
 For each Question also write an "anonymised" version for a shared question bank: replace every real name (company, person, product, school, place) with a short description of it, for example "N26" becomes "a fintech bank". If the Question only makes sense for this one candidate, set "anonymised" to "".
 
 Reply with JSON only:
-{"questions": [{"text": "...", "kind": "behavioural | motivation | technical | situational", "anonymised": "..."}]}
+{"questions": [{"topic": "the one skill, tool or task this Question tests, in a few words", "text": "...", "kind": "behavioural | motivation | technical | situational", "anonymised": "..."}]}

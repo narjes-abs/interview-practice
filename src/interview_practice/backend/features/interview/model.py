@@ -30,6 +30,7 @@ class Speaker(StrEnum):
 class PlannedQuestion:
     text: str
     kind: str = "general"
+    topic: str = ""  # the one skill or topic the Question tests; "" in older saved Interviews
 
 
 @dataclass(frozen=True)

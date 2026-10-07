@@ -8,12 +8,18 @@
       "seniority": "Mid",
       "difficulty": "Medium",
       "question_count": 3,
-      "job_description": "Mid-level iOS Developer for a banking app. Build features in Swift and SwiftUI, work with REST APIs and Core Data, write unit and UI tests, monitor crashes and performance. 3+ years of iOS, async/await and Combine.",
+      "job_description": "Mid-level iOS Developer for a banking app.\n\nResponsibilities:\n- Build features in Swift and SwiftUI\n- Connect the app to REST APIs and store data locally with Core Data\n- Handle asynchronous work with async/await and Combine\n- Structure the code with dependency injection so it can be tested\n- Write unit tests and UI tests\n- Monitor crashes and performance in production\n\nRequirements:\n- 3+ years of iOS development with Swift\n- Experience releasing apps to the App Store",
       "company_introduction": "Acme Pay is a 60-person fintech in Berlin building a banking app for freelancers.",
       "cv": "Alex Sample. iOS Developer at ShopNow (2022-now): checkout flow in SwiftUI, cut crashes by 40%, offline mode with Core Data. Junior iOS Developer at AppWorks (2020-2022): UIKit fitness app, HealthKit, first UI test suite. Skills: Swift, SwiftUI, UIKit, Combine, XCTest.",
       "examples": [
-        {"kind": "technical", "text": "How would you find and fix a retain cycle in a view controller?"},
-        {"kind": "technical", "text": "How do you keep a SwiftUI list smooth with thousands of rows?"}
+        {
+          "kind": "technical",
+          "text": "How would you find a retain cycle in a view controller?"
+        },
+        {
+          "kind": "technical",
+          "text": "How do you keep a SwiftUI list smooth with thousands of rows?"
+        }
       ]
     },
     {
@@ -23,12 +29,18 @@
       "seniority": "Senior",
       "difficulty": "Easy",
       "question_count": 3,
-      "job_description": "Senior Backend Engineer (Python, PostgreSQL, AWS) for a logistics platform. Lead design of services, mentor two engineers, work with product managers. Hybrid in Hamburg.",
+      "job_description": "Senior Backend Engineer (Python, PostgreSQL, AWS) for a logistics platform.\n\nResponsibilities:\n- Lead the design of backend services\n- Mentor two engineers\n- Work with product managers to agree priorities\n- Keep services reliable: monitoring, on-call and incident reviews\n- Improve database performance in PostgreSQL\n\nRequirements:\n- 7+ years of backend work with Python and PostgreSQL\n- Experience with AWS and event-driven services\n- Clear written communication; hybrid in Hamburg",
       "company_introduction": "ShipFast is a logistics scale-up with 300 people. We value ownership, written communication and calm on-call.",
       "cv": "Sam Example. Senior Backend Engineer at RouteCo (2019-now): led the move to event-driven services, mentored 3 juniors. Backend Engineer at DataHub (2015-2019). Skills: Python, Django, PostgreSQL, Kafka, AWS.",
       "examples": [
-        {"kind": "behavioural", "text": "Tell me about a time you disagreed with your manager. What happened?"},
-        {"kind": "motivation", "text": "Why do you want to leave your current role?"}
+        {
+          "kind": "behavioural",
+          "text": "Tell me about a time you disagreed with your manager."
+        },
+        {
+          "kind": "motivation",
+          "text": "Why do you want to leave your current role?"
+        }
       ]
     },
     {
@@ -38,12 +50,18 @@
       "seniority": "Junior",
       "difficulty": "Hard",
       "question_count": 3,
-      "job_description": "Junior Data Analyst for an e-commerce team. SQL every day, dashboards in Looker, A/B test analysis with product managers, clear written summaries.",
+      "job_description": "Junior Data Analyst for an e-commerce team.\n\nResponsibilities:\n- Write SQL every day to answer business questions\n- Build and maintain dashboards in Looker\n- Analyse A/B tests with product managers\n- Check and clean data before using it\n- Write clear summaries of findings for non-technical readers\n\nRequirements:\n- SQL, basic Python or R, and statistics fundamentals\n- Interest in e-commerce",
       "company_introduction": "Basketly is an online grocery shop in Munich with 120 people.",
       "cv": "Jordan Test. MSc Statistics (2025). Intern Data Analyst at RetailCo (6 months): weekly sales dashboards, cleaned order data in SQL. Thesis on A/B test power analysis. Skills: SQL, Python (pandas), Tableau.",
       "examples": [
-        {"kind": "situational", "text": "A dashboard shows sales dropped 30% overnight. What do you check first?"},
-        {"kind": "technical", "text": "How would you explain a p-value to a product manager?"}
+        {
+          "kind": "situational",
+          "text": "A dashboard shows sales dropped 30% overnight. What do you check first?"
+        },
+        {
+          "kind": "technical",
+          "text": "How would you explain a p-value to a product manager?"
+        }
       ]
     },
     {
@@ -53,12 +71,18 @@
       "seniority": "Senior",
       "difficulty": "Medium",
       "question_count": 3,
-      "job_description": "Senior Product Manager for a B2B SaaS invoicing product. Own the roadmap, run discovery with customers, work with 8 engineers and a designer, report to the CPO.",
+      "job_description": "Senior Product Manager for a B2B SaaS invoicing product.\n\nResponsibilities:\n- Own the product roadmap and decide what comes first\n- Run discovery with customers\n- Work with 8 engineers and a designer\n- Define and track success metrics\n- Report to the CPO and align stakeholders\n\nRequirements:\n- 6+ years in product management, with B2B SaaS experience\n- Hands-on experience with discovery and prioritisation",
       "company_introduction": "Billable is a 200-person SaaS company in Amsterdam, profitable, growing 40% a year.",
       "cv": "Riley Placeholder. Product Manager at PayTool (2020-now): launched recurring invoices used by 10k customers, ran 40 customer interviews a quarter. Associate PM at CRMly (2018-2020). Skills: discovery, roadmapping, SQL, Figma.",
       "examples": [
-        {"kind": "motivation", "text": "What would make you say yes to a new role right now?"},
-        {"kind": "behavioural", "text": "Tell me about a product decision you made with too little data."}
+        {
+          "kind": "motivation",
+          "text": "What would make you say yes to a new role right now?"
+        },
+        {
+          "kind": "behavioural",
+          "text": "Tell me about a product decision you made with too little data."
+        }
       ]
     }
   ]

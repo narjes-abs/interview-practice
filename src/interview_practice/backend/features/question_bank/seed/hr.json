@@ -1,7 +1,7 @@
 {
   "questions": [
     {
-      "text": "Tell me about yourself and what brought you to apply for this role.",
+      "text": "Walk me through your career so far.",
       "role": "HR",
       "seniority": "any",
       "difficulty": "Easy",
@@ -25,7 +25,7 @@
       "job_keywords": []
     },
     {
-      "text": "Tell me about a mistake you made at work and what you learned from it.",
+      "text": "Tell me about a mistake you made at work.",
       "role": "HR",
       "seniority": "any",
       "difficulty": "any",

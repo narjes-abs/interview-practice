@@ -79,7 +79,7 @@
       ]
     },
     {
-      "text": "Explain retain cycles and how you avoid them in an iOS app.",
+      "text": "How do you avoid retain cycles in an iOS app?",
       "role": "Technical interviewer",
       "seniority": "any",
       "difficulty": "Medium",
@@ -103,7 +103,7 @@
       ]
     },
     {
-      "text": "Explain the virtual DOM and why React uses it.",
+      "text": "Explain the virtual DOM in React.",
       "role": "Technical interviewer",
       "seniority": "any",
       "difficulty": "Easy",

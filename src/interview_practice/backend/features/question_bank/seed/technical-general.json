@@ -17,7 +17,7 @@
       "job_keywords": []
     },
     {
-      "text": "Describe a technical trade-off you made recently and why you chose that option.",
+      "text": "Describe a technical trade-off you made recently.",
       "role": "Technical interviewer",
       "seniority": "any",
       "difficulty": "Medium",
