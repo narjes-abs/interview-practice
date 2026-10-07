@@ -1,5 +1,6 @@
 """The whole Interview flow, tested through PracticeService only (demo mode)."""
 
+import json
 from string import Template
 
 import pytest
@@ -25,6 +26,7 @@ from interview_practice.backend.features.question_bank.store import QuestionBank
 from interview_practice.backend.practice_service import _STEP_PROMPTS
 from interview_practice.backend.shared.llm.demo import DemoLLMClient
 from interview_practice.backend.shared.prompting.techniques import SHARED, build_system_prompt
+from interview_practice.backend.features.interview.interviewer.turn import PROMPTS as INTERVIEWER_PROMPTS
 from interview_practice.backend.tests.support import GOOD, POOR, demo_service, make_setup
 
 
@@ -262,3 +264,102 @@ def test_an_evaluation_needs_at_least_one_test_setup(service):
     service.demo_mode = False  # the check comes before any model is called
     with pytest.raises(EvaluationUnavailable, match="at least 1"):
         service.evaluate(Step.QUESTIONS, DEFAULT_JUDGE, [PromptTechnique.ZERO_SHOT], setups=[])
+
+
+
+
+def transition_line(friendliness: Friendliness) -> str:
+    return INTERVIEWER_PROMPTS.raw(f"transitions/{friendliness.value.lower()}").strip()
+
+
+LOST = "I don't understand the question, can you give me more context?"
+
+
+def _asks(friendliness):
+    return make_setup(friendliness=friendliness)
+
+
+def test_cooperative_clarifies_instead_of_moving_on_and_it_is_not_an_answer(service):
+    interview = service.start_interview(_asks(Friendliness.COOPERATIVE))
+    outcome = service.answer(interview, LOST)
+    assert outcome.accepted
+    assert interview.current_index == 0
+    assert interview.turns[-1].is_clarification
+    assert interview.answered_count == 0 and interview.poor_answers == 0
+
+
+def test_after_one_clarification_the_interviewer_dismisses_and_moves_on(service):
+    interview = service.start_interview(_asks(Friendliness.COOPERATIVE))
+    service.answer(interview, LOST)
+    service.answer(interview, "I still don't understand it")
+    assert interview.current_index == 1
+    last = interview.turns[-1]
+    assert not last.is_clarification
+    assert "next question" in last.text.lower()
+    assert f"Question 2 of 3: {interview.questions[1].text}" in last.text
+
+
+def test_the_clarification_comes_back_with_the_next_question(service):
+    interview = service.start_interview(_asks(Friendliness.COOPERATIVE))
+    service.answer(interview, LOST)
+    service.answer(interview, "I still don't understand it")
+    service.answer(interview, LOST)
+    assert interview.current_index == 1 and interview.turns[-1].is_clarification
+
+
+def test_a_clarification_does_not_use_up_the_hint(service):
+    interview = service.start_interview(_asks(Friendliness.COOPERATIVE))
+    service.answer(interview, LOST)
+    service.answer(interview, POOR)
+    assert interview.current_index == 0 and interview.turns[-1].is_hint
+
+
+@pytest.mark.parametrize("friendliness", [Friendliness.NEUTRAL, Friendliness.FRIENDLY,
+                                          Friendliness.RUDE])
+def test_the_other_styles_do_not_clarify_but_still_say_they_are_moving_on(service, friendliness):
+    interview = service.start_interview(_asks(friendliness))
+    service.answer(interview, LOST)
+    assert interview.current_index == 1
+    assert not interview.turns[-1].is_clarification
+    assert transition_line(friendliness) in interview.turns[-1].text
+
+
+def test_every_asked_question_is_numbered(service):
+    interview = service.start_interview(make_setup())
+    assert f"Question 1 of 3: {interview.questions[0].text}" in interview.turns[0].text
+    service.answer(interview, GOOD)
+    assert f"Question 2 of 3: {interview.questions[1].text}" in interview.turns[-1].text
+
+
+@pytest.mark.parametrize("friendliness", list(Friendliness))
+def test_every_style_says_it_is_moving_on_before_the_next_question(service, friendliness):
+    interview = service.start_interview(_asks(friendliness))
+    service.answer(interview, GOOD)
+    text = interview.turns[-1].text
+    assert transition_line(friendliness) in text
+    assert text.index(transition_line(friendliness)) < text.index("Question 2 of 3")
+
+
+def _interviewer_saying(tmp_path, **reply):
+    """A demo-mode service whose Interviewer always proposes this reply."""
+    replies = {**DEMO_REPLIES, "interviewer": lambda messages: json.dumps(
+        {"answer_quality": "ok", "end_reason": "", **reply})}
+    return build_service(None, DeveloperSettings(), llm=DemoLLMClient(replies),
+                         bank=QuestionBank(tmp_path), history=InterviewHistory(tmp_path))
+
+
+def test_a_reaction_written_for_a_refused_action_is_dropped(tmp_path):
+    service = _interviewer_saying(tmp_path, action="hint", reaction="Here is a hint for you.")
+    interview = service.start_interview(_asks(Friendliness.NEUTRAL))
+    service.answer(interview, GOOD)
+    assert interview.current_index == 1
+    text = interview.turns[-1].text
+    assert "hint" not in text.lower()
+    assert transition_line(Friendliness.NEUTRAL) in text
+
+
+def test_a_reaction_for_an_allowed_action_is_kept(tmp_path):
+    service = _interviewer_saying(tmp_path, action="next", reaction="Thanks, that was clear.")
+    interview = service.start_interview(_asks(Friendliness.NEUTRAL))
+    service.answer(interview, GOOD)
+    assert interview.turns[-1].text.startswith("Thanks, that was clear.")

@@ -40,6 +40,7 @@ class Turn:
     question_index: int
     is_follow_up: bool = False
     is_hint: bool = False
+    is_clarification: bool = False
 
 
 @dataclass
@@ -49,6 +50,7 @@ class Interview:
     turns: list[Turn] = field(default_factory=list)
     current_index: int = 0
     follow_up_used: bool = False
+    clarification_used: bool = False  # the Question was already clarified once
     poor_answers: int = 0
     answered: set[int] = field(default_factory=set)
     status: InterviewStatus = InterviewStatus.IN_PROGRESS

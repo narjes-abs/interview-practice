@@ -42,6 +42,12 @@ def opening(interview: Interview) -> str:
     ).strip()
 
 
+def transition(interview: Interview) -> str:
+    """The line saying the Interviewer is moving on to the next Question, in its style. The app
+    adds it itself, so every style always says so."""
+    return PROMPTS.raw(f"transitions/{interview.setup.friendliness.value.lower()}").strip()
+
+
 def propose(interview: Interview, allowed: list[Action], llm: LLMClient,
             settings: LLMSettings,
             technique: PromptTechnique = PromptTechnique.ZERO_SHOT) -> Proposal:

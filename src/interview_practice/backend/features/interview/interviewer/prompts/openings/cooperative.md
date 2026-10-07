@@ -1,1 +1,1 @@
-Hi, great to meet you! I'm interviewing you today as the $role for the $job_title role. We'll go through $question_count Questions. If you get stuck, that's fine: I may give you a hint or ask a follow-up to help.
+Hi, great to meet you! I'm interviewing you today as the $role for the $job_title role. We'll go through $question_count Questions. If a Question isn't clear, just tell me and I'll explain it. If you get stuck, that's fine: I may give you a hint or ask a follow-up to help.

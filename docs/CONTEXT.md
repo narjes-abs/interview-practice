@@ -38,6 +38,9 @@ A brief extra prompt about the same Question, asked only by a Cooperative Interv
 **Hint**:
 A nudge toward a better Answer, given only by a Cooperative Interviewer.
 
+**Clarification**:
+The Interviewer explaining a Question again, in simpler words or with more context, because the Candidate said they don't understand it. Only a Cooperative Interviewer does this, once per Question; it is not an Answer. If the Candidate still doesn't understand, the Interviewer lets the Question go respectfully and moves on.
+
 ### How an Interview ends
 
 **Finished**:
@@ -80,7 +83,7 @@ The kind of person the Interviewer plays (HR, headhunter, hiring manager, techni
 _Avoid_: Interviewer type, persona
 
 **Friendliness**:
-How the Interviewer behaves toward the Candidate, on one scale: Rude, Neutral, Friendly, Cooperative. Cooperative is Friendly plus Hints and Follow-ups.
+How the Interviewer behaves toward the Candidate, on one scale: Rude, Neutral, Friendly, Cooperative. Cooperative is Friendly plus Hints, Follow-ups and Clarifications.
 _Avoid_: Tone, mood, persona
 
 ### Candidate documents

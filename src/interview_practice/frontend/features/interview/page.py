@@ -29,7 +29,9 @@ def _transcript(interview: Interview, pending: str | None) -> None:
             is_interviewer = turn.speaker is Speaker.INTERVIEWER
             with st.chat_message("assistant" if is_interviewer else "user",
                                  avatar="🎙️" if is_interviewer else "🙂"):
-                if turn.is_hint:
+                if turn.is_clarification:
+                    ds.badge("Clarification", "primary")
+                elif turn.is_hint:
                     ds.badge("Hint", "primary")
                 elif turn.is_follow_up and is_interviewer:
                     ds.badge("Follow-up", "neutral")

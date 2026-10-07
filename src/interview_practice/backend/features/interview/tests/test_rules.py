@@ -22,9 +22,30 @@ def test_unknown_proposal_becomes_next():
     assert resolve_action("dance", Friendliness.COOPERATIVE, False, 0) is Action.NEXT
 
 
-def test_every_friendliness_has_an_opening_and_behaviour_prompt():
+def test_every_friendliness_has_an_opening_a_behaviour_and_a_moving_on_prompt():
     from interview_practice.backend.features.interview.interviewer.turn import PROMPTS
     names = set(PROMPTS.names())
     for value in Friendliness:
         assert f"openings/{value.value.lower()}" in names
         assert f"friendliness/{value.value.lower()}" in names
+        assert f"transitions/{value.value.lower()}" in names
+
+
+def test_only_cooperative_may_clarify_and_only_once_per_question():
+    assert Action.CLARIFY in allowed_actions(Friendliness.COOPERATIVE, False, False)
+    assert Action.CLARIFY not in allowed_actions(Friendliness.COOPERATIVE, False, True)
+    for friendliness in (Friendliness.NEUTRAL, Friendliness.FRIENDLY, Friendliness.RUDE):
+        assert Action.CLARIFY not in allowed_actions(friendliness, False, False)
+
+
+def test_a_clarification_does_not_use_up_the_hint_or_follow_up():
+    actions = allowed_actions(Friendliness.COOPERATIVE, follow_up_used=False,
+                              clarification_used=True)
+    assert Action.HINT in actions and Action.FOLLOW_UP in actions
+
+
+def test_clarify_becomes_next_when_it_is_not_allowed():
+    assert resolve_action("clarify", Friendliness.COOPERATIVE, False, 0) is Action.CLARIFY
+    assert resolve_action("clarify", Friendliness.NEUTRAL, False, 0) is Action.NEXT
+    assert resolve_action("clarify", Friendliness.COOPERATIVE, False, 0,
+                          clarification_used=True) is Action.NEXT

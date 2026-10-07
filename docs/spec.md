@@ -62,10 +62,14 @@ For each Answer the Interviewer judges whether it is a **Poor Answer** and propo
 | `next`: short reaction, then the next Question (or a closing line after the last one) | Always |
 | `follow_up`: one short **Follow-up** on the same Question | Cooperative only, once per Question |
 | `hint`: one short **Hint**, then invite another try | Cooperative only, once per Question (shared with Follow-up) |
+| `clarify`: explain the Question again in simpler words or with the context the Candidate asks for, then invite an Answer; it is not an Answer and counts as no Poor Answer | Cooperative only, once per Question (separate from Hint and Follow-up) |
 | `end`: stop the Interview and state the reason | Rude only, and only after at least 2 Poor Answers |
 
 - A Poor Answer is vague, empty or off-topic, or shows the Candidate doesn't understand a Question that should be easy at their Seniority Level.
 - Follow-ups don't count toward Question Count.
+- If the Candidate still doesn't understand after a Clarification (or the style never clarifies), the Interviewer lets the Question go respectfully and moves on.
+- **Every Question is numbered** in the chat ("Question 2 of 5: ...").
+- **Moving on is always said:** when the Interviewer closes a Question, the app itself adds a short line in the style's voice ("Moving on.", "Let's move on to the next question.") before the next Question, so no style relies on the model to say it. A reaction the model wrote for an action the rules refused is dropped.
 - **Interviewer Role decides the mix of Questions:** HR and Headhunter ask behavioural and motivation Questions, Technical interviewer asks skills Questions, Hiring manager asks a blend.
 - The Rude style is harsh about the Answers, never about the person (no insults, slurs or swearing).
 

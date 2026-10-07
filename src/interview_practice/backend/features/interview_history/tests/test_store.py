@@ -85,3 +85,22 @@ def test_unknown_id_and_missing_file(tmp_path):
     history = InterviewHistory(tmp_path)
     assert history.all() == []
     assert history.get("nope") is None
+
+
+def test_clarifications_are_saved_and_older_saves_without_them_still_load(tmp_path):
+    history = InterviewHistory(tmp_path)
+    interview = _ended(clarification_used=True)
+    interview.turns.append(Turn(Speaker.INTERVIEWER, "Let me put it another way", 0,
+                                is_clarification=True))
+    history.save(interview)
+    loaded = history.get(interview.id)
+    assert loaded.clarification_used and loaded.turns[-1].is_clarification
+
+    import json
+    data = json.loads(history._file.read_text())
+    entry = data["interviews"][0] if "interviews" in data else data[0]
+    entry.pop("clarification_used")
+    for turn in entry["turns"]:
+        turn.pop("is_clarification", None)
+    history._file.write_text(json.dumps(data))
+    assert not history.get(interview.id).clarification_used
