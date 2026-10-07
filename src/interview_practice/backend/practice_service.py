@@ -8,7 +8,7 @@ the Report Model are all inside.
 import logging
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from interview_practice.backend.features.developer_settings.settings import (
@@ -107,6 +107,7 @@ class StepPrompt:
     sources: tuple[str, ...]  # e.g. ("backend/features/safe_guard/prompts/system.md", ...)
     text: str
     own: bool = False  # the step's own version, saved from Developer Settings
+    added: str = ""  # the lines this technique adds to the Zero shot prompt
 
 
 _STEP_PROMPTS = {
@@ -116,6 +117,15 @@ _STEP_PROMPTS = {
     Step.TITLE_VARIANTS: title_variants.PROMPTS,
     Step.SAFE_GUARD: safe_guard.PROMPTS,
 }
+
+
+def _added_lines(base: str, text: str) -> str:
+    """The lines of `text` after the lines it shares with `base` from the top."""
+    base_lines, lines = base.splitlines(), text.splitlines()
+    shared = 0
+    while shared < min(len(base_lines), len(lines)) and base_lines[shared] == lines[shared]:
+        shared += 1
+    return "\n".join(lines[shared:]).strip()
 
 
 def _display_path(folder: PromptFolder, name: str) -> str:
@@ -147,7 +157,14 @@ class PracticeService:
         return load_models()
 
     def step_prompt(self, step: Step, technique: PromptTechnique) -> StepPrompt:
-        """The system prompt this step sends with this technique."""
+        """The system prompt this step sends with this technique, and what the technique
+        adds to the step's Zero shot prompt."""
+        prompt = self._step_prompt(step, technique)
+        base = build_prompt(_STEP_PROMPTS[step], PromptTechnique.ZERO_SHOT)
+        return replace(prompt, added=_added_lines(base, prompt.text))
+
+    @staticmethod
+    def _step_prompt(step: Step, technique: PromptTechnique) -> StepPrompt:
         folder = _STEP_PROMPTS[step]
         if has_own_version(folder, technique):
             return StepPrompt(f"{step.value} · {technique.label} (this step's own version)",

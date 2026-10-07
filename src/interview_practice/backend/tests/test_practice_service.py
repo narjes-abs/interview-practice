@@ -240,3 +240,12 @@ def test_demo_mode_cannot_evaluate(service):
     with pytest.raises(EvaluationUnavailable, match="real models"):
         service.evaluate(Step.QUESTIONS, DEFAULT_JUDGE, list(PromptTechnique))
     assert service.evaluation_runs(Step.REPORT) == []
+
+
+@pytest.mark.parametrize("step", [Step.QUESTIONS, Step.INTERVIEWER])
+def test_the_prompt_shows_what_the_technique_adds(service, step):
+    zero = service.step_prompt(step, PromptTechnique.ZERO_SHOT)
+    chain = service.step_prompt(step, PromptTechnique.CHAIN_OF_THOUGHT)
+    assert zero.added == ""
+    assert chain.added and chain.text.endswith(chain.added)
+    assert not zero.text.endswith(chain.added)

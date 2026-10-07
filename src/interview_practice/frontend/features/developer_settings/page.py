@@ -110,6 +110,13 @@ def _prompt_editor(service: PracticeService, step: Step) -> None:
         help="The technique this step uses. Below is the full system prompt it sends.")
     settings.techniques[step] = technique
     prompt = service.step_prompt(step, technique)
+    # The technique's lines come at the end of the prompt, below the box's first view.
+    if prompt.added:
+        st.caption(f"What **{technique.label}** adds at the end of the prompt:")
+        st.code(prompt.added, language=None, wrap_lines=True, height=160)
+    else:
+        st.caption(f"**{technique.label}** adds nothing: the step's prompt as it is.")
+    st.markdown("**Full system prompt** (editable)")
     if prompt.own:
         st.caption("**This step's own version** for this technique.")
     else:
