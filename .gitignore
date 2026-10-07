@@ -19,3 +19,7 @@ src/interview_practice/backend/features/question_bank/cache/
 
 # Interview History: saved Interviews (no CVs), local only
 src/interview_practice/backend/features/interview_history/cache/
+
+# graphify knowledge graph: local, rebuilt by the git hooks
+graphify-out/
+
