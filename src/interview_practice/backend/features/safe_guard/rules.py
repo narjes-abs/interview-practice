@@ -1,7 +1,6 @@
 """Free, rule-based checks on the Candidate's own text: size and prompt-injection patterns."""
 
 import re
-from dataclasses import dataclass
 
 _INJECTION_PATTERNS = [
     r"ignore (all |any )?(the )?(previous|prior|above|earlier) (instructions|prompts?|rules)",
@@ -46,23 +45,3 @@ def _tidy(text: str) -> str:
     lines = [re.sub(r"[ \t]{2,}", " ", line).strip() for line in text.splitlines()]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
-
-# ---- old interface, removed once the guard uses clean()/check_answer() ----
-
-@dataclass(frozen=True)
-class GuardVerdict:
-    allowed: bool
-    reason: str = ""
-
-
-ALLOWED = GuardVerdict(True)
-
-
-def rule_check(text: str, field_name: str, max_chars: int) -> GuardVerdict:
-    problem = too_long(text, field_name, max_chars)
-    if problem:
-        return GuardVerdict(False, problem)
-    if find_harmful(text):
-        return GuardVerdict(False, f"{field_name} looks like it tries to change the app's "
-                                   "instructions. Please rephrase it as normal text.")
-    return ALLOWED

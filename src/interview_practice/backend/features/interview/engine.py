@@ -30,9 +30,9 @@ class TurnOutcome:
 class InterviewEngine:
     def __init__(self, llm: LLMClient, settings: LLMSettings, guard: SafeGuard,
                  limits: InputLimits = InputLimits(),
-                 technique: PromptTechnique = PromptTechnique.ZERO_SHOT):
+                 technique: PromptTechnique = PromptTechnique.ZERO_SHOT, llm_guard: bool = True):
         self._llm, self._settings, self._guard, self._limits = llm, settings, guard, limits
-        self._technique = technique
+        self._technique, self._llm_guard = technique, llm_guard
 
     def start(self, setup: InterviewSetup, questions: list[PlannedQuestion]) -> Interview:
         interview = Interview(setup=setup, questions=questions)
@@ -45,11 +45,11 @@ class InterviewEngine:
         text = text.strip()
         if not text:
             return TurnOutcome(False, "Please type an Answer first.")
-        verdict, guard_response = self._guard.check(text, "Your Answer", self._limits.answer_chars)
-        if guard_response:
-            interview.usage.record("safe_guard", guard_response)
-        if not verdict.allowed:
-            return TurnOutcome(False, verdict.reason)
+        check = self._guard.check_answer(text, self._limits.answer_chars, self._llm_guard)
+        if check.response:
+            interview.usage.record("safe_guard", check.response)
+        if not check.allowed:
+            return TurnOutcome(False, check.reason)
 
         interview.turns.append(Turn(Speaker.CANDIDATE, text, interview.current_index,
                                     is_follow_up=interview.follow_up_used))

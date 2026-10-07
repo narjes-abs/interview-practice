@@ -49,7 +49,7 @@ from interview_practice.backend.features.interview_setup.title_variants.suggest 
 )
 from interview_practice.backend.features.question_bank.store import QuestionBank
 from interview_practice.backend.features.safe_guard import guard as safe_guard
-from interview_practice.backend.features.safe_guard.guard import SafeGuard
+from interview_practice.backend.features.safe_guard.guard import SafeGuard, TextTooLong
 from interview_practice.backend.shared.llm.client import LLMClient, LLMResponse
 from interview_practice.backend.shared.llm.model_catalog import ModelInfo, load_models
 from interview_practice.backend.shared.prompting.json_output import JSONOutputError
@@ -294,13 +294,13 @@ class PracticeService:
 
     def _safe_guard(self) -> SafeGuard:
         return SafeGuard(self._llm, self._settings.for_step(Step.SAFE_GUARD),
-                          use_llm=self._settings.use_llm_guard,
-                          technique=self._settings.technique_for(Step.SAFE_GUARD))
+                         technique=self._settings.technique_for(Step.SAFE_GUARD))
 
     def _engine(self) -> InterviewEngine:
         return InterviewEngine(self._llm, self._settings.for_step(Step.INTERVIEWER),
                                self._safe_guard(), self._limits,
-                               self._settings.technique_for(Step.INTERVIEWER))
+                               self._settings.technique_for(Step.INTERVIEWER),
+                               llm_guard=self._settings.use_llm_guard)
 
     def _guard_documents(self, setup: InterviewSetup, calls: list) -> None:
         documents = [
@@ -311,10 +311,17 @@ class PracticeService:
             ("CV", setup.cv, self._limits.cv_chars),
         ]
         guard = self._safe_guard()
+
+        def check(d):
+            try:
+                return guard.clean(d[1], d[0], d[2], self._settings.use_llm_guard), ""
+            except TextTooLong as error:
+                return None, str(error)
+
         with ThreadPoolExecutor(max_workers=len(documents)) as pool:
-            checks = list(pool.map(
-                lambda d: guard.check(text=d[1], field_name=d[0], max_chars=d[2]), documents))
-        calls += [("safe_guard", response) for _, response in checks if response]
-        blocked = [verdict.reason for verdict, _ in checks if not verdict.allowed]
+            checks = list(pool.map(check, documents))
+        calls += [("safe_guard", c.response) for c, _ in checks if c and c.response]
+        blocked = [reason or f"{d[0]} looks like it tries to change the app's instructions."
+                   for d, (c, reason) in zip(documents, checks) if reason or c.removed]
         if blocked:
             raise SetupRejected(blocked)
