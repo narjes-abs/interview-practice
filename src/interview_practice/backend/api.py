@@ -36,6 +36,7 @@ from interview_practice.backend.features.interview_setup.setup import (
 )
 from interview_practice.backend.features.evaluation.comparison import Comparison
 from interview_practice.backend.features.evaluation.question_planning_eval import (
+    DEFAULT_EVALUATED_TECHNIQUES,
     DEFAULT_JUDGE,
     METRICS,
     EvaluationRun,
@@ -55,6 +56,7 @@ from interview_practice.backend.shared.prompting.library import PromptError
 from interview_practice.backend.shared.prompting.techniques import PromptTechnique
 
 __all__ = [
+    "DEFAULT_EVALUATED_TECHNIQUES",
     "DEFAULT_JUDGE",
     "EVALUATED_STEPS",
     "GUARDED_INPUTS",

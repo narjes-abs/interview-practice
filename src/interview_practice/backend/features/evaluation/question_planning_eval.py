@@ -54,6 +54,9 @@ RESULTS_DIR = PROJECT_ROOT / "evals" / "results"
 
 DEFAULT_JUDGE = "anthropic/claude-haiku-4.5"  # another model family than the planner
 JUDGE_PURPOSE = "evaluation_judge"
+# Selected by default; Zero shot and Few shot can still be added for a run.
+DEFAULT_EVALUATED_TECHNIQUES = [PromptTechnique.CHAIN_OF_THOUGHT, PromptTechnique.ROLE_PROMPTING,
+                                PromptTechnique.SELF_CRITIQUE]
 THRESHOLD = 0.7
 METRICS = {  # key -> label; every key but "format" is judged with G-Eval
     "relevance": "Relevance to job & CV",

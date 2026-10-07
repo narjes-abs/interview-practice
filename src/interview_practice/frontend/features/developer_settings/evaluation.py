@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from interview_practice.backend.api import (
+    DEFAULT_EVALUATED_TECHNIQUES,
     DEFAULT_JUDGE,
     EVALUATED_STEPS,
     METRICS,
@@ -49,7 +50,7 @@ def render(service: PracticeService, step: Step, catalog: dict[str, ModelInfo]) 
         techniques = st.multiselect(
             "Techniques to compare", list(PromptTechnique),
             format_func=lambda t: t.label,
-            **state.kept(f"eval-techniques-{step.name}", list(PromptTechnique)),
+            **state.kept(f"eval-techniques-{step.name}", list(DEFAULT_EVALUATED_TECHNIQUES)),
             disabled=disabled or running)
         if not disabled:
             st.caption(_estimate(service, step, judge, len(techniques)))
@@ -70,7 +71,8 @@ def _estimate(service: PracticeService, step: Step, judge: str, techniques: int)
     cases, usd = service.evaluation_estimate(step, judge, techniques)
     price = f"about ${usd:.2f}" if usd is not None else "price varies (router model)"
     minutes = techniques / 2  # measured: about 30 s per technique (setups run in parallel)
-    duration = "under a minute" if minutes < 1 else f"about {minutes:.0f}–{minutes + 1:.0f} min"
+    low = int(minutes)  # not round(): it rounds 1.5 and 2.5 to the same number
+    duration = "under a minute" if low < 1 else f"about {low}–{low + 1} min"
     noun = "technique" if techniques == 1 else "techniques"
     return f"{cases} cases ({techniques} {noun} × the test setups) · {price} · {duration}"
 

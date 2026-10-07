@@ -2,7 +2,8 @@
 
     OPENROUTER_API_KEY=... uv run python -m interview_practice.backend.features.evaluation
 
-Uses the default Developer Settings, all five techniques and the default judge.
+Uses the default Developer Settings, the default techniques (Chain of thought, Role
+prompting, Self critique) and the default judge.
 """
 
 import logging
@@ -10,10 +11,10 @@ import os
 import sys
 
 from interview_practice.backend.api import (
+    DEFAULT_EVALUATED_TECHNIQUES,
     DEFAULT_JUDGE,
     METRICS,
     DeveloperSettings,
-    PromptTechnique,
     Step,
     build_service,
 )
@@ -26,7 +27,7 @@ def main() -> int:
         print("Set OPENROUTER_API_KEY first: the evaluation calls real models.")
         return 1
     service = build_service(key, DeveloperSettings())
-    run = service.evaluate(Step.QUESTIONS, DEFAULT_JUDGE, list(PromptTechnique), print)
+    run = service.evaluate(Step.QUESTIONS, DEFAULT_JUDGE, DEFAULT_EVALUATED_TECHNIQUES, print)
     print(f"\n{'Technique':<18}" + "".join(f"{label:>24}" for label in METRICS.values()))
     for technique, scores in run.summary().items():
         cells = "".join(f"{f'{avg:.2f} ({rate:.0%} pass)':>24}" for avg, rate in scores.values())

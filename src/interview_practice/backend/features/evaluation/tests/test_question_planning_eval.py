@@ -12,6 +12,7 @@ from interview_practice.backend.features.developer_settings.settings import (
     Step,
 )
 from interview_practice.backend.features.evaluation.question_planning_eval import (
+    DEFAULT_EVALUATED_TECHNIQUES,
     DEFAULT_JUDGE,
     JUDGE_PURPOSE,
     METRICS,
@@ -135,3 +136,11 @@ def test_the_estimate_counts_cases_and_prices_them():
 def test_the_estimate_has_no_price_for_a_router_with_varying_prices():
     _, usd = estimate("typesafe/jev-router", DEFAULT_JUDGE, techniques=1)
     assert usd is None
+
+
+def test_the_default_techniques_to_compare_are_the_three_prompted_ones():
+    assert DEFAULT_EVALUATED_TECHNIQUES == [
+        PromptTechnique.CHAIN_OF_THOUGHT, PromptTechnique.ROLE_PROMPTING,
+        PromptTechnique.SELF_CRITIQUE]
+    assert PromptTechnique.ZERO_SHOT not in DEFAULT_EVALUATED_TECHNIQUES
+    assert PromptTechnique.FEW_SHOT not in DEFAULT_EVALUATED_TECHNIQUES
