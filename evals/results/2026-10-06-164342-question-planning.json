@@ -4,7 +4,6 @@
   "model": "openai/gpt-5-nano",
   "temperature": 0.8,
   "max_tokens": 6000,
-  "top_p": 1.0,
   "reasoning_effort": "low"
  },
  "judge_model": "anthropic/claude-haiku-4.5",

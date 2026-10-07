@@ -17,7 +17,6 @@ class LLMSettings:
     model: str
     temperature: float = 0.7
     max_tokens: int = 1200
-    top_p: float = 1.0
     reasoning_effort: str | None = None  # "low" | "medium" | "high" for reasoning models
 
 

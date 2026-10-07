@@ -80,16 +80,14 @@ def _settings_fields(step: Step, catalog: dict[str, ModelInfo]) -> None:
         key=f"model-{step.name}",
         format_func=lambda m: f"{m}  ·  {catalog[m].price_label}" if m in catalog else m,
     )
-    a, b = st.columns(2)
-    temperature = a.slider("Temperature", 0.0, 2.0, current.temperature, 0.1,
-                           key=f"temp-{step.name}")
-    top_p = b.slider("Top P", 0.0, 1.0, current.top_p, 0.05, key=f"top-p-{step.name}")
+    temperature = st.slider("Temperature", 0.0, 2.0, current.temperature, 0.1,
+                            key=f"temp-{step.name}")
     c, d = st.columns(2)
     max_tokens = c.number_input("Max tokens", 100, 32_000, current.max_tokens, 100,
                                 key=f"max-{step.name}")
     effort = d.selectbox("Reasoning effort", _EFFORTS, _EFFORTS.index(current.reasoning_effort),
                          format_func=lambda e: e or "model default", key=f"effort-{step.name}")
-    settings.steps[step] = replace(current, model=model, temperature=temperature, top_p=top_p,
+    settings.steps[step] = replace(current, model=model, temperature=temperature,
                                    max_tokens=int(max_tokens), reasoning_effort=effort)
     if step in GUARDED_INPUTS:
         fields = ", ".join(GUARDED_INPUTS[step])

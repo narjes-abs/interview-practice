@@ -39,7 +39,6 @@ class OpenRouterClient:
             messages=[{"role": m.role, "content": m.content} for m in messages],
             temperature=settings.temperature,
             max_tokens=settings.max_tokens,
-            top_p=settings.top_p,
             extra_body=extra_body,
         )
         usage = completion.usage

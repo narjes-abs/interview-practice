@@ -118,7 +118,7 @@ Rules:
 
 ## 7. Developer Settings and models
 
-Developer Settings are kept apart from the Candidate's view. One **Step settings** box holds everything: pick a step from the dropdown, then set its model, temperature, top P, max tokens, reasoning effort, prompt technique and system prompt. Each step keeps its own values.
+Developer Settings are kept apart from the Candidate's view. One **Step settings** box holds everything: pick a step from the dropdown, then set its model, temperature, max tokens, reasoning effort, prompt technique and system prompt. Each step keeps its own values.
 
 | Step | Default model | Why |
 |---|---|---|
