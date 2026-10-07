@@ -18,3 +18,8 @@ def test_only_steps_that_read_candidate_text_have_an_llm_safe_guard_switch():
         Step.TITLE_VARIANTS, Step.QUESTIONS, Step.INTERVIEWER}
     assert all(settings.llm_safe_guard.values())
     assert not settings.guards_with_llm(Step.REPORT)
+
+
+def test_every_step_defaults_to_jev_router():
+    settings = DeveloperSettings()
+    assert {step: settings.for_step(step).model for step in Step} == dict.fromkeys(Step, JEV_ROUTER)

@@ -7,7 +7,6 @@ from interview_practice.backend.shared.llm.client import LLMSettings
 from interview_practice.backend.shared.prompting.techniques import PromptTechnique
 
 JEV_ROUTER = "typesafe/jev-router"
-GPT_5_NANO = "openai/gpt-5-nano"
 
 
 class Step(StrEnum):
@@ -45,7 +44,7 @@ def step_reading(field_name: str) -> Step:
     return next(step for step, fields in GUARDED_INPUTS.items() if field_name in fields)
 
 def _defaults() -> dict[Step, LLMSettings]:
-    helper = LLMSettings(GPT_5_NANO, temperature=0.4, max_tokens=4000, reasoning_effort="low")
+    helper = LLMSettings(JEV_ROUTER, temperature=0.4, max_tokens=4000, reasoning_effort="low")
     return {
         Step.INTERVIEWER: LLMSettings(JEV_ROUTER, temperature=0.7, max_tokens=1500),
         Step.REPORT: LLMSettings(JEV_ROUTER, temperature=0.2, max_tokens=3000),

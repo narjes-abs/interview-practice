@@ -124,9 +124,9 @@ Developer Settings are kept apart from the Candidate's view. One **Step settings
 |---|---|---|
 | Interviewer (the Interviewer Model) | `typesafe/jev-router` (Jev Router) | Your choice |
 | Report (the Report Model) | `typesafe/jev-router` | Your choice |
-| Question planning | `openai/gpt-5-nano` (reasoning effort low) | **(default)** Cheap and predictable; this step also does the anonymising |
-| Title Variants | `openai/gpt-5-nano` | **(default)** |
-| Safe guard | `openai/gpt-5-nano`, temperature 0 | **(default)** |
+| Question planning | `typesafe/jev-router` (reasoning effort low) | Your choice (changed 2026-10-07 from gpt-5-nano); this step also does the anonymising |
+| Title Variants | `typesafe/jev-router` | Your choice (changed 2026-10-07 from gpt-5-nano) |
+| Safe guard | `typesafe/jev-router`, temperature 0 | Your choice (changed 2026-10-07 from gpt-5-nano) |
 
 - The model pickers offer five models, with prices: Jev Router, GPT-5 Mini, GPT-5 Nano, Claude Haiku 4.5 and Claude Sonnet 5.5 (chosen 2026-10-07 from `docs/available-models.md`). They are read from the local `backend/shared/llm/models.json`; opening the page downloads nothing.
 - **Prompt technique, per step:** zero-shot, few-shot, chain-of-thought, role prompting or self-critique. Defaults: few-shot for Question planning, zero-shot (the plain step prompt) for every other step. One reusable builder (`backend/shared/prompting/techniques.py`) makes every step's system prompt the same way:
@@ -141,7 +141,7 @@ Developer Settings are kept apart from the Candidate's view. One **Step settings
 ### 7.1 Evaluation (DeepEval)
 
 - The Step settings box has an **Evaluation** section. Only Question planning has an evaluation so far; for the other steps the section is shown greyed out ("No DeepEval evaluation for this step yet"). It is also off in demo mode, because it needs real models.
-- For Question planning: pick a **judge model** (default Claude Haiku 4.5, a different family from the gpt-5-nano planner), the **techniques to compare** and which of the 4 **test setups** to run (tick boxes, at least 1; only the first is ticked at first); the section shows the number of cases, an estimated cost and duration. **Run evaluation** plans the 4 fixed test setups with each technique and has the judge score Relevance (DeepEval's ready-made Answer Relevancy), Role & difficulty fit, Question quality and Single-topic focus (our own G-Eval criteria, Format is a plain check. A final judge call writes one overall reasoning per setup. Each planned Question names its Topic, taken mainly from the Job Description and second from the CV. A case passes at 0.7.
+- For Question planning: pick a **judge model** (default Claude Haiku 4.5, a different family from the Jev Router planner, though the router may pick a model of the same family), the **techniques to compare** and which of the 4 **test setups** to run (tick boxes, at least 1; only the first is ticked at first); the section shows the number of cases, an estimated cost and duration. **Run evaluation** plans the 4 fixed test setups with each technique and has the judge score Relevance (DeepEval's ready-made Answer Relevancy), Role & difficulty fit, Question quality and Single-topic focus (our own G-Eval criteria, Format is a plain check. A final judge call writes one overall reasoning per setup. Each planned Question names its Topic, taken mainly from the Job Description and second from the CV. A case passes at 0.7.
 - The run happens in the background (switching pages doesn't stop it) and writes progress lines to the server log. Results show as a line chart (one line per model, one dot per technique, the average of the four judged metrics, hover for each metric) and a list of saved runs. Each run opens to a tab per technique with one small card per test setup: the four G-Eval scores and one short overall reasoning (one sentence). Runs are saved to `evals/results/`. Runs made with older metrics are marked and not charted.
 - Details: `evals/README.md`.
 
@@ -186,7 +186,7 @@ Known gaps:
 
 | Requirement | Where |
 |---|---|
-| Call OpenRouter with a model from the allow-list | `backend/shared/llm/openrouter.py`; gpt-5-nano is used for planning, the Safe guard and variants, and gpt-5-mini can be selected |
+| Call OpenRouter with a model from the allow-list | `backend/shared/llm/openrouter.py`; every step defaults to Jev Router (which models it picked is logged and shown), and gpt-5-nano or gpt-5-mini can be selected |
 | At least 5 system prompts with different techniques | Question planning: `system.md` + its own add-ons in `question_planning/prompts/techniques/` (5 different prompts); every other step can use the same 5 techniques |
 | At least one security guard | `backend/features/safe_guard/` (the Safe guard) plus the tagged prompts |
 | Front-end library | Streamlit |
@@ -205,7 +205,7 @@ Known gaps:
 | # | Item | Current state |
 |---|---|---|
 | Q24 | Safeguards for Jev Router as the default; `115.md` requirement #3 asks for a gpt-5 model | Cost display and `data_collection: deny` are in place. Still open: making gpt-5-mini the fixed model for evaluation runs, and a cost cap per Interview |
-| Q25 | Model for the helper steps | gpt-5-nano **(default)** |
+| Q25 | Model for the helper steps | Jev Router **(default since 2026-10-07; was gpt-5-nano)** |
 | Q26 | Report indicators | 4 indicators **(default)** |
 | Q27 | Report layout | Scores, strengths and study plan **(default)** |
 | | Input size limits | Provisional values in section 3 |
