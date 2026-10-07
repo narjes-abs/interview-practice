@@ -1,12 +1,21 @@
 """Interview page: the chat between Interviewer and Candidate."""
 
+from dataclasses import dataclass
+
 import streamlit as st
 from streamlit.navigation.page import StreamlitPage
 
-from interview_practice.backend.api import Interview, InterviewStatus, PracticeService, Speaker
+from interview_practice.backend.api import Interview, InterviewStatus, Speaker
 from interview_practice.frontend import design_system as ds
-from interview_practice.frontend import state
-from interview_practice.frontend.background_job import BackgroundJob
+from interview_practice.frontend import state, watch
+
+
+@dataclass(frozen=True)
+class _Sent:
+    """The Answer last sent: its text, and how many turns the transcript had when it was."""
+
+    text: str
+    turns_before: int
 
 
 def _progress(interview: Interview) -> None:
@@ -41,23 +50,13 @@ def _transcript(interview: Interview, pending: str | None) -> None:
                 st.markdown(pending)
 
 
-@st.fragment(run_every=0.5)
-def _thinking(interview_id: str) -> None:
-    """Shown while the Answer is judged in the background; reruns the page when done."""
-    sent = state.answer_job(interview_id)
-    if sent is None or sent[0].finished:
-        st.rerun(scope="app")
+def _thinking() -> None:
     with st.chat_message("assistant", avatar="🎙️"):
         ds.steps(["The Interviewer is thinking…"], done=0)  # a spinner that stays visible
 
 
-def _ended(service: PracticeService, interview: Interview, reports_page: StreamlitPage) -> None:
+def _ended(interview: Interview, reports_page: StreamlitPage) -> None:
     """A short message; the report itself lives on the Reports page."""
-    if (interview.status is InterviewStatus.FINISHED and interview.full_report is None
-            and state.report_job(interview.id) is None):
-        # Start writing the report now, so it is ready by the time the Candidate looks.
-        state.set_report_job(interview.id, BackgroundJob.launch(
-            lambda _: service.request_full_report(interview)))
     with ds.card("interview-ended"):
         if interview.status is InterviewStatus.FINISHED:
             st.success("Interview finished successfully. Well done!", icon=":material/check_circle:")
@@ -79,17 +78,18 @@ def render(interview: Interview, reports_page: StreamlitPage) -> None:
                                        f"{setup.friendliness}", badge=interview.status)
     st.write("")
     # The last Answer runs in the background, so leaving the page doesn't cancel it.
-    sent = state.answer_job(interview.id)
-    job, text, turns_before = sent if sent else (None, "", 0)
+    job = state.job(state.ANSWER, interview.id)
+    sent: _Sent | None = job.context if job else None
     thinking = job is not None and job.running
     _progress(interview)
-    _transcript(interview, text if thinking and len(interview.turns) == turns_before else None)
-    if thinking:
-        _thinking(interview.id)
+    _transcript(interview, sent.text if thinking and len(interview.turns) == sent.turns_before
+                else None)
+    if thinking:  # judged in the background; the page reruns when it is done
+        watch.while_running(lambda: state.is_running(state.ANSWER, interview.id), _thinking)
 
     service = state.service()
     if interview.is_over and not thinking:
-        _ended(service, interview, reports_page)
+        _ended(interview, reports_page)
         return
     if job is not None and job.finished:
         if job.error is not None:
@@ -100,8 +100,8 @@ def render(interview: Interview, reports_page: StreamlitPage) -> None:
     answer = st.chat_input("Type your Answer…", max_chars=service.limits.answer_chars,
                            disabled=thinking)
     if answer:
-        state.set_answer_job(interview.id, BackgroundJob.launch(
-            lambda _: service.answer(interview, answer)), answer, len(interview.turns))
+        state.launch_job(state.ANSWER, lambda _: service.answer(interview, answer),
+                         key=interview.id, context=_Sent(answer, len(interview.turns)))
         st.rerun()
     if st.button("End Interview now", disabled=thinking):
         service.abandon(interview)

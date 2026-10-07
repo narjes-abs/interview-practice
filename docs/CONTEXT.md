@@ -117,7 +117,7 @@ _Avoid_: Scrubbed, redacted
 ### Outcome
 
 **Interview Report**:
-The assessment of the Candidate, produced once after an Interview has ended. It never covers a single Question on its own.
+The assessment of the Candidate, produced once after an Interview has ended. It never covers a single Question on its own. For a Finished Interview it starts being written the moment the Interview ends; if that fails or is lost, the Candidate asks for it again.
 _Avoid_: Feedback, summary, result
 
 **Brief Report**:

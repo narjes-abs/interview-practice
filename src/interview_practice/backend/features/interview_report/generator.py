@@ -9,7 +9,11 @@ from interview_practice.backend.features.interview_report.model import (
     InterviewReport,
 )
 from interview_practice.backend.shared.llm.client import ChatMessage, LLMClient, LLMSettings
-from interview_practice.backend.shared.prompting.json_output import parse_json_object
+from interview_practice.backend.shared.prompting.json_output import (
+    clamp_int,
+    parse_json_object,
+    string_list,
+)
 from interview_practice.backend.shared.prompting.library import PromptFolder
 from interview_practice.backend.shared.prompting.techniques import (
     PromptTechnique,
@@ -27,19 +31,6 @@ def brief_report(interview: Interview) -> BriefReport:
         status=interview.status,
         reason=interview.end_reason,
     )
-
-
-def _clamp(value: object, low: int, high: int, default: int) -> int:
-    try:
-        return max(low, min(high, int(round(float(value)))))
-    except (TypeError, ValueError):
-        return default
-
-
-def _strings(value: object, limit: int) -> list[str]:
-    if not isinstance(value, list):
-        return []
-    return [str(v).strip() for v in value if str(v).strip()][:limit]
 
 
 def full_report(interview: Interview, llm: LLMClient, settings: LLMSettings,
@@ -65,20 +56,20 @@ def full_report(interview: Interview, llm: LLMClient, settings: LLMSettings,
          ChatMessage("user", user)],
         settings, PURPOSE,
     )
-    interview.usage.record("report", response)
+    interview.usage.record(PURPOSE, response)
     data = parse_json_object(response.text)
     low, high = SCORE_RANGE
     raw_scores = data.get("indicator_scores") or {}
-    scores = {key: _clamp(raw_scores.get(key), low, high, low) for key in INDICATORS}
+    scores = {key: clamp_int(raw_scores.get(key), low, high, low) for key in INDICATORS}
     verdict = str(data.get("verdict", "")).strip()
     return InterviewReport(
         verdict=verdict if verdict in VERDICTS else VERDICTS[-1],
-        overall_score=_clamp(data.get("overall_score"), 0, 100, 0),
+        overall_score=clamp_int(data.get("overall_score"), 0, 100, 0),
         indicator_scores=scores,
         summary=str(data.get("summary", "")).strip(),
-        strengths=_strings(data.get("strengths"), 3),
-        improvements=_strings(data.get("improvements"), 3),
-        study_plan=_strings(data.get("study_plan"), 5),
+        strengths=string_list(data.get("strengths"), 3),
+        improvements=string_list(data.get("improvements"), 3),
+        study_plan=string_list(data.get("study_plan"), 5),
         cost_usd=response.cost_usd,
         model=response.model,
     )

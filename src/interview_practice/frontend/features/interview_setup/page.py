@@ -16,9 +16,8 @@ from interview_practice.backend.api import (
     SetupRejected,
 )
 from interview_practice.frontend import design_system as ds
-from interview_practice.frontend import state
+from interview_practice.frontend import state, watch
 from interview_practice.frontend.features.interview_setup import sample
-from interview_practice.frontend.background_job import BackgroundJob
 
 # Widget keys, so the form can be restored and the sample-data button can fill it.
 _JOB_TITLE, _JOB_DESCRIPTION = "setup_job_title", "setup_job_description"
@@ -77,9 +76,9 @@ def _cv_text(service: PracticeService) -> str:
 
 
 def render() -> None:
-    job = state.start_job()
+    job = state.job(state.START)
     if job is not None and job.finished and job.result is not None:
-        state.set_start_job(None)
+        state.clear_job(state.START)
         state.set_interview(job.result)
         _forget_cv()
         st.rerun()
@@ -88,8 +87,8 @@ def render() -> None:
     ds.banner("Practise your next interview",
               "Set up a mock interview, answer the Questions, and get a report at the end.")
     _form(state.service())
-    if job is not None and job.running:
-        _start_progress()
+    if job is not None and job.running:  # the page reruns when it is done
+        watch.while_running(lambda: state.is_running(state.START), _start_progress)
     elif job is not None:
         _show_failure(job.error)
 
@@ -139,15 +138,14 @@ def _form(service: PracticeService) -> None:
         friendliness=friendliness or Friendliness.NEUTRAL, question_count=question_count,
         job_description=job_description, cv=cv, company_introduction=company_introduction,
     )
-    job = state.start_job()
-    if st.button("Start Interview", type="primary", disabled=job is not None and job.running):
-        state.set_start_job(None)  # a new try replaces the last failed one
+    if st.button("Start Interview", type="primary", disabled=state.is_running(state.START)):
         st.session_state[_PROBLEMS] = setup.problems(limits)
-        if not st.session_state[_PROBLEMS]:
-            state.set_start_job(BackgroundJob.launch(
+        if not st.session_state[_PROBLEMS]:  # a new try replaces the last failed one
+            state.launch_job(
+                state.START,
                 lambda progress, note: service.start_interview(setup, on_progress=progress,
                                                                on_note=note),
-                with_notes=True))
+                with_notes=True)
             st.rerun(scope="app")
     if st.session_state.get(_PROBLEMS):
         _show_problems(st.session_state[_PROBLEMS])
@@ -169,14 +167,9 @@ def _show_failure(error: Exception | None) -> None:
         st.exception(error)
 
 
-@st.fragment(run_every=0.5)
 def _start_progress() -> None:
-    """Shows every step of the background start, ticking each one off as it finishes;
-    checks twice a second, also after the Candidate comes back from another page. Once
-    the start finishes, the whole page reruns."""
-    job = state.start_job()
-    if job is None or job.finished:
-        st.rerun(scope="app")
+    """Shows every step of the background start, ticking each one off as it finishes."""
+    job = state.job(state.START)
     with ds.card("start-progress"):
         ds.section_title("Preparing your Interview…")
         ds.steps(START_STEPS, done=max(len(job.steps) - 1, 0))

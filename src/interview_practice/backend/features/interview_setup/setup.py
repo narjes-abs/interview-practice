@@ -4,6 +4,14 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 
 
+class SetupRejected(ValueError):
+    """The Interview Setup can't start an Interview; `problems` says why, in plain words."""
+
+    def __init__(self, problems: list[str]):
+        super().__init__("; ".join(problems))
+        self.problems = problems
+
+
 class SeniorityLevel(StrEnum):
     JUNIOR = "Junior"
     MID = "Mid"
@@ -30,6 +38,22 @@ class Friendliness(StrEnum):
     COOPERATIVE = "Cooperative"
 
 
+class Document(StrEnum):
+    """The Candidate's own texts in an Interview Setup that the Safe guard cleans (the Job Title
+    and the Candidate documents), named as the Candidate sees them."""
+
+    JOB_TITLE = "Job Title"
+    JOB_DESCRIPTION = "Job Description"
+    COMPANY_INTRODUCTION = "Company Introduction"
+    CV = "CV"
+
+    @property
+    def field(self) -> str:
+        """The attribute of InterviewSetup that holds this text (and, with `_chars`, the
+        attribute of InputLimits that limits it)."""
+        return self.name.lower()
+
+
 @dataclass(frozen=True)
 class InputLimits:
     """Maximum sizes for Candidate input (a guardrail; tune later)."""
@@ -40,6 +64,9 @@ class InputLimits:
     cv_chars: int = 12_000
     cv_file_bytes: int = 2 * 1024 * 1024
     answer_chars: int = 3_000
+
+    def chars(self, document: Document) -> int:
+        return getattr(self, f"{document.field}_chars")
 
 
 QUESTION_COUNT_RANGE = (3, 10)
@@ -72,22 +99,23 @@ class InterviewSetup:
             )
         found += [f"{name} is required." for name, value in required.items() if not value.strip()]
 
-        sizes = {
-            "Job Title": (self.job_title, limits.job_title_chars),
-            "Job Description": (self.job_description, limits.job_description_chars),
-            "Company Introduction": (self.company_introduction, limits.company_introduction_chars),
-            "CV": (self.cv, limits.cv_chars),
-        }
         found += [
-            f"{name} is too long ({len(value):,} characters; the limit is {limit:,})."
-            for name, (value, limit) in sizes.items()
-            if len(value) > limit
+            f"{document} is too long ({len(self.text(document)):,} characters; "
+            f"the limit is {limits.chars(document):,})."
+            for document in Document
+            if len(self.text(document)) > limits.chars(document)
         ]
 
         low, high = QUESTION_COUNT_RANGE
         if not low <= self.question_count <= high:
             found.append(f"Question Count must be between {low} and {high}.")
         return found
+
+    def text(self, document: Document) -> str:
+        return getattr(self, document.field)
+
+    def set_text(self, document: Document, value: str) -> None:
+        setattr(self, document.field, value)
 
     @property
     def job_titles_text(self) -> str:

@@ -7,15 +7,14 @@ the Report Model are all inside.
 
 import logging
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 from interview_practice.backend.features.developer_settings.settings import (
     DeveloperSettings,
     Step,
-    step_reading,
 )
+from interview_practice.backend.features.developer_settings.steps import STEPS
 from interview_practice.backend.features.evaluation import question_planning_eval
 from interview_practice.backend.features.evaluation.comparison import Comparison, compare_runs
 from interview_practice.backend.features.evaluation.question_planning_eval import (
@@ -29,20 +28,19 @@ from interview_practice.backend.features.interview.question_planning import plan
 from interview_practice.backend.features.interview.question_planning.planner import (
     plan_questions,
 )
-from interview_practice.backend.features.interview_report import generator as report
-from interview_practice.backend.features.interview_report.generator import (
-    brief_report,
-    full_report,
-)
-from interview_practice.backend.features.interview_report.model import (
-    BriefReport,
-    InterviewReport,
+from interview_practice.backend.features.interview_report.generator import full_report
+from interview_practice.backend.features.interview_report.model import InterviewReport
+from interview_practice.backend.features.interview_report.writer import (
+    InlineRunner,
+    ReportStatus,
+    ReportWriter,
 )
 from interview_practice.backend.features.interview_setup.cv_reader import read_cv_pdf
 from interview_practice.backend.features.interview_setup.setup import (
     Friendliness,
     InputLimits,
     InterviewSetup,
+    SetupRejected,
 )
 from interview_practice.backend.features.interview_setup.title_variants import (
     suggest as title_variants,
@@ -52,7 +50,7 @@ from interview_practice.backend.features.interview_setup.title_variants.suggest 
 )
 from interview_practice.backend.features.question_bank.store import QuestionBank
 from interview_practice.backend.features.safe_guard import guard as safe_guard
-from interview_practice.backend.features.safe_guard.guard import SafeGuard, TextTooLong
+from interview_practice.backend.features.safe_guard.guard import SafeGuard
 from interview_practice.backend.shared.llm.client import LLMClient, LLMResponse
 from interview_practice.backend.shared.llm.model_catalog import ModelInfo, load_models
 from interview_practice.backend.shared.prompting.json_output import JSONOutputError
@@ -75,14 +73,6 @@ log = logging.getLogger(__name__)
 
 # What start_interview reports to `on_progress`, in order.
 START_STEPS = ("Safe guard", "Understanding the Job Title", "Preparing the Questions")
-
-
-class SetupRejected(ValueError):
-    """The Interview Setup can't start an Interview; `problems` says why, in plain words."""
-
-    def __init__(self, problems: list[str]):
-        super().__init__("; ".join(problems))
-        self.problems = problems
 
 
 class ReportError(RuntimeError):
@@ -110,15 +100,6 @@ class StepPrompt:
     added: str = ""  # the lines this technique adds to the Zero shot prompt
 
 
-_STEP_PROMPTS = {
-    Step.INTERVIEWER: interviewer.PROMPTS,
-    Step.REPORT: report.PROMPTS,
-    Step.QUESTIONS: planner.PROMPTS,
-    Step.TITLE_VARIANTS: title_variants.PROMPTS,
-    Step.SAFE_GUARD: safe_guard.PROMPTS,
-}
-
-
 def _added_lines(base: str, text: str) -> str:
     """The lines of `text` after the lines it shares with `base` from the top."""
     base_lines, lines = base.splitlines(), text.splitlines()
@@ -136,8 +117,10 @@ class PracticeService:
     def __init__(self, llm: LLMClient, settings: DeveloperSettings, bank: QuestionBank,
                  history: InterviewHistory, demo_mode: bool,
                  limits: InputLimits = InputLimits(),
-                 results_dir: Path = question_planning_eval.RESULTS_DIR):
+                 results_dir: Path = question_planning_eval.RESULTS_DIR,
+                 report_writer: ReportWriter | None = None):
         self._llm, self._settings, self._bank, self._history = llm, settings, bank, history
+        self._reports = report_writer or ReportWriter(InlineRunner())
         self._limits, self._results_dir = limits, results_dir
         self.demo_mode = demo_mode
 
@@ -160,12 +143,12 @@ class PracticeService:
         """The system prompt this step sends with this technique, and what the technique
         adds to the step's Zero shot prompt."""
         prompt = self._step_prompt(step, technique)
-        base = build_prompt(_STEP_PROMPTS[step], PromptTechnique.ZERO_SHOT)
+        base = build_prompt(STEPS[step].prompts, PromptTechnique.ZERO_SHOT)
         return replace(prompt, added=_added_lines(base, prompt.text))
 
     @staticmethod
     def _step_prompt(step: Step, technique: PromptTechnique) -> StepPrompt:
-        folder = _STEP_PROMPTS[step]
+        folder = STEPS[step].prompts
         if has_own_version(folder, technique):
             return StepPrompt(f"{step.value} · {technique.label} (this step's own version)",
                               (_display_path(folder, technique.prompt_name),),
@@ -182,12 +165,12 @@ class PracticeService:
     def save_prompt(step: Step, technique: PromptTechnique, text: str) -> None:
         """Save the step's own version of its prompt for this technique; other steps and
         techniques are not affected. Raises PromptError if the `$placeholders` changed."""
-        save_own_version(_STEP_PROMPTS[step], technique, text)
+        save_own_version(STEPS[step].prompts, technique, text)
 
     @staticmethod
     def reset_prompt(step: Step, technique: PromptTechnique) -> None:
         """Delete the step's own version; the default built prompt is used again."""
-        reset_to_default(_STEP_PROMPTS[step], technique)
+        reset_to_default(STEPS[step].prompts, technique)
 
     @staticmethod
     def friendliness_prompts() -> dict[Friendliness, StepPrompt]:
@@ -219,23 +202,25 @@ class PracticeService:
         calls: list[tuple[str, LLMResponse]] = []
 
         on_progress(START_STEPS[0])
-        self._clean_documents(setup, calls, on_note)
+        cleaning = self._safe_guard().clean_setup(setup, self._limits)
+        calls += [(safe_guard.PURPOSE, response) for response in cleaning.responses]
+        for note in cleaning.notes:
+            on_note(note)
 
         on_progress(START_STEPS[1])
+        config = self._settings.config(Step.TITLE_VARIANTS)
         setup.title_variants, response = suggest_title_variants(
-            setup.job_title, self._llm, self._settings.for_step(Step.TITLE_VARIANTS),
-            self._settings.technique_for(Step.TITLE_VARIANTS))
+            setup.job_title, self._llm, config.llm, config.technique)
         if response:
-            calls.append(("title_variants", response))
+            calls.append((title_variants.PURPOSE, response))
 
         on_progress(START_STEPS[2])
-        technique = self._settings.technique_for(Step.QUESTIONS)
+        config = self._settings.config(Step.QUESTIONS)
         examples = self._bank.find(setup.role, setup.seniority, setup.difficulty,
                                    setup.job_titles_text)
-        plan = plan_questions(setup, technique, examples, self._llm,
-                              self._settings.for_step(Step.QUESTIONS))
+        plan = plan_questions(setup, config.technique, examples, self._llm, config.llm)
         self._bank.add(plan.anonymised)
-        calls.append(("questions", plan.response))
+        calls.append((planner.PURPOSE, plan.response))
 
         interview = self._engine().start(setup, plan.questions)
         for step, call in calls:
@@ -245,12 +230,18 @@ class PracticeService:
     def answer(self, interview: Interview, text: str) -> TurnOutcome:
         outcome = self._engine().answer(interview, text)
         if interview.is_over:
-            self._history.save(interview)
+            self._ended(interview)
         return outcome
 
     def abandon(self, interview: Interview) -> None:
-        self._engine().abandon(interview)
-        self._history.save(interview)
+        interview.abandon()
+        self._ended(interview)
+
+    def _ended(self, interview: Interview) -> None:
+        """Whenever an Interview ends: save it, and write a Finished one's report."""
+        self._history.save(interview)  # before the report job, which saves it again
+        if interview.status is InterviewStatus.FINISHED:
+            self.request_full_report(interview)  # ready by the time the Candidate looks
 
     # ---------- evaluation ----------
 
@@ -307,77 +298,32 @@ class PracticeService:
 
     # ---------- reports ----------
 
-    def report(self, interview: Interview) -> InterviewReport | BriefReport | None:
-        """What to show for an Interview: nothing while it runs; the full report once it is
-        Finished (generated once); otherwise the Brief Report until a full one is requested."""
-        if not interview.is_over:
-            return None
-        if interview.full_report:
-            return interview.full_report
-        if interview.status is InterviewStatus.FINISHED:
-            return self.request_full_report(interview)
-        return brief_report(interview)
+    def report_status(self, interview: Interview) -> ReportStatus | None:
+        """Where the Interview Report stands: None while the Interview runs; Writing while
+        the Report Model works; Ready with the full report; Brief for an Abandoned or Ended
+        by Interviewer Interview until a full one is requested; Failed if it could not be
+        written (request it again)."""
+        return self._reports.status(interview)
 
-    def request_full_report(self, interview: Interview) -> InterviewReport:
-        """Generate the full report (uses the Report Model), then forget the CV."""
+    def request_full_report(self, interview: Interview) -> None:
+        """Start writing the full report in the background (uses the Report Model), then
+        forget the CV. A Finished Interview gets this by itself; other Interviews on request."""
+        self._reports.request(interview, self._generate_report, self._history)
+
+    def _generate_report(self, interview: Interview) -> InterviewReport:
         try:
-            interview.full_report = full_report(interview, self._llm,
-                                                self._settings.for_step(Step.REPORT),
-                                                self._settings.technique_for(Step.REPORT))
+            config = self._settings.config(Step.REPORT)
+            return full_report(interview, self._llm, config.llm, config.technique)
         except JSONOutputError as error:
             raise ReportError("The Report Model did not return a readable report.") from error
-        interview.setup.forget_cv()
-        self._history.save(interview)
-        return interview.full_report
 
     # ---------- internals ----------
 
     def _safe_guard(self) -> SafeGuard:
-        return SafeGuard(self._llm, self._settings.for_step(Step.SAFE_GUARD),
-                         technique=self._settings.technique_for(Step.SAFE_GUARD))
+        config = self._settings.config(Step.SAFE_GUARD)
+        return SafeGuard(self._llm, config.llm, config.technique,
+                         self._settings.guards_input_with_llm)
 
     def _engine(self) -> InterviewEngine:
-        return InterviewEngine(self._llm, self._settings.for_step(Step.INTERVIEWER),
-                               self._safe_guard(), self._limits,
-                               self._settings.technique_for(Step.INTERVIEWER),
-                               llm_guard=self._settings.guards_with_llm(Step.INTERVIEWER))
-
-    # (label, InterviewSetup attribute, InputLimits attribute)
-    _DOCUMENTS = (("Job Title", "job_title", "job_title_chars"),
-                  ("Job Description", "job_description", "job_description_chars"),
-                  ("Company Introduction", "company_introduction",
-                   "company_introduction_chars"),
-                  ("CV", "cv", "cv_chars"))
-
-    def _clean_documents(self, setup: InterviewSetup, calls: list, on_note: Note) -> None:
-        """Cut harmful sentences from each document (in parallel) and keep the rest."""
-        guard = self._safe_guard()
-
-        def clean(document: tuple[str, str, str]):
-            label, attribute, limit = document
-            return guard.clean(getattr(setup, attribute), label, getattr(self._limits, limit),
-                               use_llm=self._settings.guards_with_llm(step_reading(label)))
-
-        try:
-            with ThreadPoolExecutor(max_workers=len(self._DOCUMENTS)) as pool:
-                results = list(pool.map(clean, self._DOCUMENTS))
-        except TextTooLong as error:
-            raise SetupRejected([str(error)]) from error
-        problems = []
-        for (label, attribute, _), result in zip(self._DOCUMENTS, results):
-            if result.response:
-                calls.append(("safe_guard", result.response))
-            if not result.removed:
-                continue
-            if not result.text.strip():
-                problems.append(f"Nothing was left in your {label} after Safe guard removed "
-                                "the harmful parts. Please check it.")
-                continue
-            setattr(setup, attribute, result.text)
-            count = len(result.removed)
-            note = (f"Safe guard removed {count} sentence{'' if count == 1 else 's'} "
-                    f"from your {label}.")
-            log.info(note)
-            on_note(note)
-        if problems:
-            raise SetupRejected(problems)
+        return InterviewEngine(self._llm, self._settings.config(Step.INTERVIEWER),
+                               self._safe_guard(), self._limits)

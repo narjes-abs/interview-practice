@@ -11,7 +11,10 @@ from interview_practice.backend.shared.llm.client import (
     LLMResponse,
     LLMSettings,
 )
-from interview_practice.backend.shared.prompting.json_output import parse_json_object
+from interview_practice.backend.shared.prompting.json_output import (
+    JSONOutputError,
+    parse_json_object,
+)
 from interview_practice.backend.shared.prompting.library import PromptFolder
 from interview_practice.backend.shared.prompting.techniques import (
     PromptTechnique,
@@ -23,7 +26,8 @@ PROMPTS = PromptFolder.beside(__file__)
 
 
 class QuestionPlanError(RuntimeError):
-    pass
+    """The model's plan can't be used (unreadable, or too few Questions); the Candidate may
+    try again. The message says why, in plain words."""
 
 
 @dataclass(frozen=True)
@@ -65,7 +69,11 @@ def plan_questions(setup: InterviewSetup, technique: PromptTechnique,
     )
     questions: list[PlannedQuestion] = []
     anonymised: list[BankQuestion] = []
-    for item in parse_json_object(response.text).get("questions", []):
+    try:
+        planned = parse_json_object(response.text).get("questions", [])
+    except JSONOutputError as error:
+        raise QuestionPlanError("The model did not return readable Questions.") from error
+    for item in planned if isinstance(planned, list) else []:
         if not isinstance(item, dict) or not str(item.get("text", "")).strip():
             continue
         kind = str(item.get("kind") or "general")

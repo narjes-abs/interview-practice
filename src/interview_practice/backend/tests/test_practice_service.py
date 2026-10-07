@@ -9,6 +9,7 @@ from interview_practice.backend.api import (
     DEFAULT_JUDGE,
     EVALUATED_STEPS,
     START_STEPS,
+    Brief,
     BriefReport,
     EvaluationUnavailable,
     Friendliness,
@@ -16,6 +17,7 @@ from interview_practice.backend.api import (
     InterviewStatus,
     PromptError,
     PromptTechnique,
+    Ready,
     SetupRejected,
     Step,
 )
@@ -23,7 +25,7 @@ from interview_practice.backend.bootstrap import DEMO_REPLIES, build_service
 from interview_practice.backend.features.developer_settings.settings import DeveloperSettings
 from interview_practice.backend.features.interview_history.store import InterviewHistory
 from interview_practice.backend.features.question_bank.store import QuestionBank
-from interview_practice.backend.practice_service import _STEP_PROMPTS
+from interview_practice.backend.features.developer_settings.steps import STEPS
 from interview_practice.backend.shared.llm.demo import DemoLLMClient
 from interview_practice.backend.shared.prompting.techniques import SHARED, build_system_prompt
 from interview_practice.backend.features.interview.interviewer.turn import PROMPTS as INTERVIEWER_PROMPTS
@@ -103,20 +105,22 @@ def test_finished_interview_gets_full_report_and_cv_is_forgotten(service):
     for _ in range(3):
         assert service.answer(interview, GOOD).accepted
     assert interview.status is InterviewStatus.FINISHED
-    report = service.report(interview)
-    assert isinstance(report, InterviewReport)
+    status = service.report_status(interview)  # written as soon as the Interview ended
+    assert isinstance(status, Ready) and isinstance(status.report, InterviewReport)
     assert interview.setup.cv == ""
-    assert service.report(interview) is report  # generated once
+    service.request_full_report(interview)
+    assert service.report_status(interview).report is status.report  # generated once
 
 
 def test_abandoned_interview_gets_brief_report_until_full_is_requested(service):
     interview = service.start_interview(make_setup(question_count=5))
     service.answer(interview, GOOD)
     service.abandon(interview)
-    brief = service.report(interview)
-    assert isinstance(brief, BriefReport)
-    assert brief.headline == "1 of 5 Questions answered"
-    assert isinstance(service.request_full_report(interview), InterviewReport)
+    brief = service.report_status(interview)
+    assert isinstance(brief, Brief) and isinstance(brief.report, BriefReport)
+    assert brief.report.headline == "1 of 5 Questions answered"
+    service.request_full_report(interview)
+    assert isinstance(service.report_status(interview), Ready)
 
 
 def test_rude_interviewer_ends_after_repeated_poor_answers(service):
@@ -127,7 +131,7 @@ def test_rude_interviewer_ends_after_repeated_poor_answers(service):
     service.answer(interview, POOR)
     service.answer(interview, POOR)
     assert interview.status is InterviewStatus.ENDED_BY_INTERVIEWER
-    assert service.report(interview).reason
+    assert service.report_status(interview).report.reason
 
 
 def test_neutral_interviewer_never_ends_early(service):
@@ -162,20 +166,20 @@ def test_an_interview_is_saved_to_history_when_it_ends(service):
     assert saved.answered_count == 1
 
 
-def test_a_finished_interview_is_saved_and_its_report_added_later(service):
+def test_a_finished_interview_is_saved_with_its_report(service):
     interview = service.start_interview(make_setup())
     for _ in range(3):
         service.answer(interview, GOOD)
-    assert service.past_interview(interview.id).full_report is None
-    report = service.request_full_report(interview)
+    report = service.report_status(interview).report
     assert service.past_interview(interview.id).full_report == report
+    assert service.past_interview(interview.id).setup.cv == ""
 
 
 def test_the_prompt_shown_is_the_prompt_the_step_sends(service):
     for step in Step:
         for technique in PromptTechnique:
             shown = service.step_prompt(step, technique)
-            assert shown.text == build_system_prompt(_STEP_PROMPTS[step], technique)
+            assert shown.text == build_system_prompt(STEPS[step].prompts, technique)
             assert all(path.startswith("backend/") for path in shown.sources)
 
 
@@ -202,7 +206,7 @@ def test_friendliness_prompts_are_listed_separately(service):
 @pytest.mark.parametrize("step", list(Step))
 @pytest.mark.parametrize("technique", list(PromptTechnique))
 def test_every_step_and_technique_builds_with_its_placeholders(step, technique):
-    folder = _STEP_PROMPTS[step]
+    folder = STEPS[step].prompts
     prompt = build_system_prompt(folder, technique)
     assert prompt.startswith(folder.raw("system").strip()[:40])
     placeholders = set(Template(folder.raw("system")).get_identifiers())

@@ -7,16 +7,19 @@ import streamlit as st
 
 from interview_practice.backend.api import (
     INDICATORS,
+    Brief,
     BriefReport,
+    Failed,
     Interview,
     InterviewReport,
     InterviewStatus,
     PracticeService,
+    Ready,
     Speaker,
+    Writing,
 )
 from interview_practice.frontend import design_system as ds
-from interview_practice.frontend import state
-from interview_practice.frontend.background_job import BackgroundJob
+from interview_practice.frontend import state, watch
 
 _STATUS_TONE = {
     InterviewStatus.FINISHED: "success",
@@ -76,37 +79,34 @@ def _full(report: InterviewReport) -> None:
     st.caption(f"Report by {report.model} · ${report.cost_usd:.4f}")
 
 
-@st.fragment(run_every=0.5)
-def _writing(interview_id: str) -> None:
-    """Shown while the report is written in the background; reruns the page when done."""
-    job = state.report_job(interview_id)
-    if job is None or job.finished:
-        st.rerun(scope="app")
-    with ds.card("report-writing"):
-        ds.section_title("Writing your Interview Report…")
-        ds.steps(["The Report Model is reading your Answers"], done=0)
+def _writing(interview: Interview, steps: tuple[str, ...]) -> None:
+    """Shown while the report is written in the background; the page reruns when done."""
+    def show() -> None:
+        with ds.card("report-writing"):
+            ds.section_title("Writing your Interview Report…")
+            ds.steps(list(steps), done=0)
+
+    watch.while_running(
+        lambda: isinstance(state.service().report_status(interview), Writing), show)
 
 
-def _launch_report(service: PracticeService, interview: Interview) -> None:
-    state.set_report_job(interview.id, BackgroundJob.launch(
-        lambda _: service.request_full_report(interview)))
+def _request(service: PracticeService, interview: Interview) -> None:
+    service.request_full_report(interview)
     st.rerun()
 
 
 def _report(service: PracticeService, interview: Interview) -> None:
-    job = state.report_job(interview.id)
-    if interview.full_report:
-        _full(interview.full_report)
-    elif job is not None and job.running:
-        _writing(interview.id)
-    elif job is not None and job.error is not None:
-        st.error(f"{job.error} Please try again.")
+    status = service.report_status(interview)
+    if isinstance(status, Ready):
+        _full(status.report)
+    elif isinstance(status, Writing):
+        _writing(interview, status.steps)
+    elif isinstance(status, Failed):
+        st.error(f"{status.message} Please try again.")
         if st.button("Try again", type="primary"):
-            _launch_report(service, interview)
-    elif interview.status is InterviewStatus.FINISHED:
-        _launch_report(service, interview)  # a Finished Interview always gets its report
-    elif _brief(service.report(interview)):
-        _launch_report(service, interview)
+            _request(service, interview)
+    elif isinstance(status, Brief) and _brief(status.report):
+        _request(service, interview)
 
 
 def _transcript(interview: Interview) -> None:

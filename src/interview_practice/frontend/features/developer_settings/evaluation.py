@@ -21,8 +21,7 @@ from interview_practice.backend.api import (
     Step,
 )
 from interview_practice.frontend import design_system as ds
-from interview_practice.frontend import state
-from interview_practice.frontend.background_job import BackgroundJob
+from interview_practice.frontend import state, watch
 
 _LABELS = {t.value: t.label for t in PromptTechnique}
 # Validated categorical palette (dataviz reference, light surface), assigned in this fixed
@@ -39,8 +38,8 @@ def render(service: PracticeService, step: Step, catalog: dict[str, ModelInfo]) 
     elif service.demo_mode:
         st.caption("Evaluation needs real models: add an OpenRouter key (demo mode is on).")
     disabled = step not in EVALUATED_STEPS or service.demo_mode
-    job = state.evaluation_job(step)
-    running = job is not None and job.running
+    job = state.job(state.EVALUATION, step)
+    running = state.is_running(state.EVALUATION, step)
 
     left, right = st.columns(2, gap="large")
     with left:
@@ -63,12 +62,16 @@ def render(service: PracticeService, step: Step, catalog: dict[str, ModelInfo]) 
         if st.button("Run evaluation", type="primary", icon=":material/fact_check:",
                      disabled=disabled or running or not techniques or not setups,
                      key=f"eval-run-{step.name}"):
-            state.set_evaluation_job(step, BackgroundJob.launch(
-                lambda progress: service.evaluate(step, judge, techniques, progress, setups)))
+            state.launch_job(
+                state.EVALUATION,
+                lambda progress: service.evaluate(step, judge, techniques, progress, setups),
+                key=step)
             st.rerun()
     with right:
-        if running:
-            _progress(step, [t.label for t in techniques])
+        if running:  # the page reruns when it is done
+            labels = [t.label for t in techniques]
+            watch.while_running(lambda: state.is_running(state.EVALUATION, step),
+                                lambda: _progress(step, labels))
         elif job is not None and job.error is not None:
             st.error(f"The evaluation stopped: {job.error}")
     _results(service, step)
@@ -96,11 +99,8 @@ def _estimate(service: PracticeService, step: Step, judge: str, techniques: int,
             f"{setup_noun}) · {price} · {duration}")
 
 
-@st.fragment(run_every=1)
 def _progress(step: Step, labels: list[str]) -> None:
-    job = state.evaluation_job(step)
-    if job is None or job.finished:
-        st.rerun(scope="app")
+    job = state.job(state.EVALUATION, step)
     with ds.card("evaluation-progress"):
         ds.section_title("Evaluating…", hint="you can leave this page; it keeps running")
         ds.steps([f"Plan and judge with {label}" for label in labels],

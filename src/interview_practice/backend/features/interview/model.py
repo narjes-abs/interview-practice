@@ -7,6 +7,11 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
+from interview_practice.backend.features.interview.rules import (
+    Action,
+    allowed_actions,
+    resolve_action,
+)
 from interview_practice.backend.features.interview_setup.setup import InterviewSetup
 from interview_practice.backend.shared.llm.client import UsageLedger
 
@@ -71,6 +76,51 @@ class Interview:
     @property
     def is_last_question(self) -> bool:
         return self.current_index >= len(self.questions) - 1
+
+    # ---------- transitions: the only places an Interview's progress changes ----------
+
+    def record_answer(self, text: str) -> None:
+        """Add the Candidate's Answer to the transcript."""
+        self.turns.append(Turn(Speaker.CANDIDATE, text, self.current_index,
+                               is_follow_up=self.follow_up_used))
+
+    def allowed_actions(self) -> list[Action]:
+        """What the Interviewer may do next, by Friendliness and what this Question used up."""
+        return allowed_actions(self.setup.friendliness, self.follow_up_used,
+                               self.clarification_used)
+
+    def take(self, proposed: str, poor: bool) -> Action:
+        """Count the latest Answer (a request to clarify is not one) and return the action that
+        really happens: the one the Interviewer Model proposed if the rules allow it."""
+        poor_answers = self.poor_answers + (1 if poor else 0)
+        action = resolve_action(proposed, self.setup.friendliness, self.follow_up_used,
+                                poor_answers, self.clarification_used)
+        if action is not Action.CLARIFY:
+            self.answered.add(self.current_index)
+            self.poor_answers = poor_answers
+        return action
+
+    def advance(self, action: Action, reaction: str = "", end_reason: str = "") -> None:
+        """Carry out the action: end the Interview, mark what this Question used up, finish
+        after the last Question, or move to the next one."""
+        if action is Action.END:
+            self.status = InterviewStatus.ENDED_BY_INTERVIEWER
+            self.end_reason = end_reason or reaction
+        elif action is Action.CLARIFY:
+            self.clarification_used = True
+        elif action in (Action.FOLLOW_UP, Action.HINT):
+            self.follow_up_used = True
+        elif self.is_last_question:
+            self.status = InterviewStatus.FINISHED
+        else:
+            self.current_index += 1
+            self.follow_up_used = False
+            self.clarification_used = False
+
+    def abandon(self) -> None:
+        """The Candidate stops before the end; an Interview that already ended stays as it is."""
+        if not self.is_over:
+            self.status = InterviewStatus.ABANDONED
 
     def transcript(self) -> str:
         lines = []

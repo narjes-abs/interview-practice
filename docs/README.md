@@ -79,18 +79,19 @@ src/interview_practice/
 │   │   └── prompting/           # prompt loader · techniques (shared add-ons in prompts/) · JSON parsing
 │   ├── features/                # each feature keeps its own prompts/, tests/ and demo.py
 │   │   ├── interview_setup/     # setup rules · CV reader · title_variants/
-│   │   ├── safe_guard/          # rules · guard
-│   │   ├── interview/           # model · rules · engine · interviewer/ · question_planning/
-│   │   ├── interview_report/    # model · generator
+│   │   ├── safe_guard/          # rules · guard (cleans the whole Interview Setup)
+│   │   ├── interview/           # model (its transitions) · rules · engine · interviewer/ · question_planning/
+│   │   ├── interview_report/    # model · generator · writer (background report jobs)
 │   │   ├── interview_history/   # store · cache/history.json (git-ignored, never the CV)
 │   │   ├── evaluation/          # DeepEval for Question planning · dataset/ · prompts/criteria/
 │   │   ├── question_bank/       # store · seed/*.json · cache/ (git-ignored)
-│   │   └── developer_settings/  # settings
+│   │   └── developer_settings/  # steps (each step defined once) · settings
 │   └── tests/                   # whole-flow tests through PracticeService
 ├── frontend/                    # Streamlit only
 │   ├── app.py                   # entry point: theme and navigation
-│   ├── state.py                 # session state
-│   ├── background_job.py        # runs slow work (start, report) so page switches don't cancel it
+│   ├── state.py                 # session state, the session's PracticeService, background jobs by kind
+│   ├── background_job.py        # runs slow work (start, Answer, evaluation) so page switches don't cancel it
+│   ├── watch.py                 # shows work in progress and reruns the page when it is done
 │   ├── design_system/           # tokens · theme · components · gallery · tests/
 │   └── features/                # one page.py per feature (interview_report/ is the Reports page)
 └── tests/                       # architecture rules (frontend uses only backend.api)

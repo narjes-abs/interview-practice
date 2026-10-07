@@ -23,3 +23,18 @@ def parse_json_object(text: str) -> dict:
         if isinstance(value, dict):
             return value
     raise JSONOutputError(f"No JSON object found in model reply: {text[:200]!r}")
+
+
+def clamp_int(value: object, low: int, high: int, default: int) -> int:
+    """A model's number, rounded and kept between `low` and `high`; `default` if it is not one."""
+    try:
+        return max(low, min(high, int(round(float(value)))))
+    except (TypeError, ValueError):
+        return default
+
+
+def string_list(value: object, limit: int) -> list[str]:
+    """A model's list of texts: stripped, empty ones dropped, at most `limit`; [] if not a list."""
+    if not isinstance(value, list):
+        return []
+    return [str(item).strip() for item in value if str(item).strip()][:limit]

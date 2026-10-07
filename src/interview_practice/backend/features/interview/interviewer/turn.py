@@ -24,6 +24,15 @@ PURPOSE = "interviewer"
 PROMPTS = PromptFolder.beside(__file__)
 
 
+class UnreadableReply(RuntimeError):
+    """The Interviewer Model's reply could not be read. The Answer is not judged (the
+    Candidate sends it again), so a bad reply can never skip an Answer or a Poor Answer."""
+
+    def __init__(self, response: LLMResponse):
+        super().__init__("The Interviewer's reply could not be read.")
+        self.response = response  # the call was made and cost money: the caller records it
+
+
 @dataclass(frozen=True)
 class Proposal:
     action: str
@@ -78,8 +87,8 @@ def propose(interview: Interview, allowed: list[Action], llm: LLMClient,
                             settings, PURPOSE)
     try:
         data = parse_json_object(response.text)
-    except JSONOutputError:
-        data = {}
+    except JSONOutputError as error:
+        raise UnreadableReply(response) from error
     return Proposal(
         action=str(data.get("action", Action.NEXT)),
         reaction=str(data.get("reaction", "")).strip(),

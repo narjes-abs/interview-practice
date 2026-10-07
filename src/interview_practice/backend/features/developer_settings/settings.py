@@ -1,72 +1,43 @@
 """Developer Settings: which model runs each step, its LLM settings, and the prompt technique."""
 
-from dataclasses import dataclass, field, replace
-from enum import StrEnum
+from dataclasses import dataclass, field
 
+from interview_practice.backend.features.developer_settings.steps import (
+    JEV_ROUTER,
+    STEPS,
+    Step,
+)
 from interview_practice.backend.shared.llm.client import LLMSettings
 from interview_practice.backend.shared.prompting.techniques import PromptTechnique
 
-JEV_ROUTER = "typesafe/jev-router"
-
-
-class Step(StrEnum):
-    INTERVIEWER = "Interviewer"
-    REPORT = "Report"
-    QUESTIONS = "Question planning"
-    TITLE_VARIANTS = "Title Variants"
-    SAFE_GUARD = "Safe guard"
-
-    @property
-    def help(self) -> str:
-        return {
-            Step.INTERVIEWER: "Plays the Interviewer for every turn (the Interviewer Model).",
-            Step.REPORT: "Writes the full Interview Report (the Report Model).",
-            Step.QUESTIONS: "Plans the Questions and their Anonymised versions for the bank.",
-            Step.TITLE_VARIANTS: "Suggests common names for the Job Title.",
-            Step.SAFE_GUARD: "Checks only the Candidate's own text (documents and Answers) and "
-                             "removes harmful sentences. Its model runs for every step whose "
-                             "LLM safe guard is on.",
-        }[self]
-
-
+__all__ = ["GUARDED_INPUTS", "JEV_ROUTER", "DeveloperSettings", "Step", "StepConfig"]
 
 # The Candidate's own text each step reads first; that step's switch decides whether the
 # Safe guard's LLM check runs on it. The free rule checks always run.
 GUARDED_INPUTS: dict[Step, tuple[str, ...]] = {
-    Step.TITLE_VARIANTS: ("Job Title",),
-    Step.QUESTIONS: ("Job Description", "Company Introduction", "CV"),
-    Step.INTERVIEWER: ("Answers",),
-}
+    step: definition.guarded_inputs for step, definition in STEPS.items()
+    if definition.guarded_inputs}
 
 
-def step_reading(field_name: str) -> Step:
-    """The step that reads this field of the Candidate's text first."""
-    return next(step for step, fields in GUARDED_INPUTS.items() if field_name in fields)
+@dataclass(frozen=True)
+class StepConfig:
+    """Everything the Developer Settings decide for one step."""
 
-def _defaults() -> dict[Step, LLMSettings]:
-    helper = LLMSettings(JEV_ROUTER, temperature=0.4, max_tokens=4000, reasoning_effort="low")
-    return {
-        Step.INTERVIEWER: LLMSettings(JEV_ROUTER, temperature=0.7, max_tokens=1500),
-        Step.REPORT: LLMSettings(JEV_ROUTER, temperature=0.2, max_tokens=3000),
-        Step.QUESTIONS: replace(helper, max_tokens=6000, temperature=0.8),
-        Step.TITLE_VARIANTS: helper,
-        Step.SAFE_GUARD: replace(helper, temperature=0.0, max_tokens=1500),
-    }
-
-
-def _default_techniques() -> dict[Step, PromptTechnique]:
-    """Question planning uses few-shot (examples from the Question Bank); the other steps
-    use their plain prompt."""
-    return {step: PromptTechnique.FEW_SHOT if step is Step.QUESTIONS else PromptTechnique.ZERO_SHOT
-            for step in Step}
+    llm: LLMSettings
+    technique: PromptTechnique
 
 
 @dataclass
 class DeveloperSettings:
-    steps: dict[Step, LLMSettings] = field(default_factory=_defaults)
-    techniques: dict[Step, PromptTechnique] = field(default_factory=_default_techniques)
+    steps: dict[Step, LLMSettings] = field(
+        default_factory=lambda: {step: d.llm for step, d in STEPS.items()})
+    techniques: dict[Step, PromptTechnique] = field(
+        default_factory=lambda: {step: d.technique for step, d in STEPS.items()})
     llm_safe_guard: dict[Step, bool] = field(
         default_factory=lambda: dict.fromkeys(GUARDED_INPUTS, True))
+
+    def config(self, step: Step) -> StepConfig:
+        return StepConfig(self.steps[step], self.techniques[step])
 
     def for_step(self, step: Step) -> LLMSettings:
         return self.steps[step]
@@ -76,3 +47,9 @@ class DeveloperSettings:
 
     def guards_with_llm(self, step: Step) -> bool:
         return self.llm_safe_guard.get(step, False)
+
+    def guards_input_with_llm(self, name: str) -> bool:
+        """Whether the Safe guard's LLM check runs on the Candidate's text with this name (a
+        Document's name, or "Answers"), which the first step to read it decides."""
+        step = next((step for step, names in GUARDED_INPUTS.items() if name in names), None)
+        return step is not None and self.guards_with_llm(step)

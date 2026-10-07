@@ -32,6 +32,9 @@ from interview_practice.backend.shared.llm.client import LLMResponse, UsageLedge
 
 DEFAULT_ROOT = Path(__file__).resolve().parent
 
+# Ledger labels that older saved Interviews used for what is now a step's `purpose`.
+_LEDGER_LABELS = {"questions": "question_planning"}
+
 
 def _to_dict(interview: Interview) -> dict:
     return {
@@ -57,7 +60,7 @@ def _from_dict(data: dict) -> Interview:
     usage = UsageLedger()
     for call in data["usage"]:
         step = call.pop("step")
-        usage.record(step, LLMResponse(**call))
+        usage.record(_LEDGER_LABELS.get(step, step), LLMResponse(**call))
     report = data["full_report"]
     return Interview(
         id=data["id"],

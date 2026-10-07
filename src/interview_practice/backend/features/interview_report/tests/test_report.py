@@ -2,7 +2,7 @@ import json
 
 from interview_practice.backend.features.interview_report.generator import full_report
 from interview_practice.backend.shared.llm.client import LLMResponse, LLMSettings
-from interview_practice.backend.tests.support import demo_service, make_setup
+from interview_practice.backend.tests.support import make_setup
 
 
 class WildModel:

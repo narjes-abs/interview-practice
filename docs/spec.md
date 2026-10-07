@@ -105,7 +105,8 @@ Rules:
 
 - When an Interview ends, the Interview page keeps the transcript and shows only a short message ("Interview finished successfully", or how it ended), a **View your report** link and **Start a new Interview**.
 - The **Reports** page lists the Interview History, newest first, labelled date · Job Title · Interviewer Role · status · score. The selected Interview's report, transcript and cost are shown below. The link from the Interview page selects its Interview through the address (`/reports?interview=<id>`), so a refresh keeps the selection.
-- A Finished Interview's report starts in the background the moment it ends, so it is usually ready when the Candidate opens it. Starting an Interview and writing a report run in the background, so switching pages never cancels them.
+- A Finished Interview's report starts in the background the moment it ends, so it is usually ready when the Candidate opens it. Starting an Interview, judging an Answer and writing a report run in the background, so switching pages never cancels them.
+- A report shows as one of: **Writing**, **Ready**, **Brief** (Abandoned or Ended by Interviewer, with a button for the full report) or **Failed** (with **Try again**). Opening a page never starts a model call by itself; only the end of a Finished Interview, **Generate full report** and **Try again** do. One Interview never has two report jobs at once.
 
 ### 5.2 Interview History
 
@@ -178,7 +179,11 @@ Known gaps:
 - Python 3.12, uv, and Streamlit 1.65 (see ADR 0001 for why Streamlit). LLM access through the `openai` SDK pointed at OpenRouter. No LangChain.
 - **Backend and frontend are separate** packages under `src/interview_practice/`. The frontend imports only `backend/api.py`, and the backend never imports Streamlit. `tests/test_architecture.py` enforces both rules.
 - **Feature-first:** each backend feature (`interview_setup`, `safe_guard`, `interview`, `interview_report`, `question_bank`, `developer_settings`) keeps its own code, `prompts/`, `tests/` and demo replies together. A folder with more than 2–3 files is split into subfolders (e.g. `interview/interviewer/`, `interview/question_planning/`).
-- **PracticeService** (`backend/practice_service.py`) is the deep module. Its whole interface is start, answer, abandon, report, request a full report, read a CV, and list the models. The Safe guard, Title Variants, planning, the bank and the Report Model are all hidden behind it. Frontend pages only read input, call it, and render the result.
+- **PracticeService** (`backend/practice_service.py`) is the deep module. Its whole interface is start, answer, abandon, report status, request a full report, read a CV, and list the models. The Safe guard, Title Variants, planning, the bank and the Report Model are all hidden behind it. Frontend pages only read input, call it, and render the result.
+- **Each step is defined once** in `backend/features/developer_settings/steps.py`: its name, prompts, demo reply, ledger label (its `purpose`), default model settings and technique, and which of the Candidate's texts it reads. Developer Settings, the demo, the Safe guard switches and the usage ledger all read that table.
+- **The report writer** (`backend/features/interview_report/writer.py`) owns report jobs: one per Interview, on a thread in the app and inline in tests. It works on a copy and gives the Interview its report in one step, then saves it to the Interview History.
+- **The Interview owns its transitions** (`record_answer`, `take`, `advance`, `abandon`); the engine only asks the model and writes what the Interviewer says.
+- **Unreadable model replies** have one policy per step: the Safe guard fails open (the free rules already ran); Title Variants gives no suggestions; Question planning raises `QuestionPlanError`; the Interviewer raises `UnreadableReply` and the Answer is not taken (the Candidate sends it again); the report shows Failed. `backend/tests/test_unreadable_replies.py` holds the table.
 - **The LLM seam** is `backend/shared/llm/client.py` (`LLMClient`), with two implementations: OpenRouter and Demo. Each call names its purpose, so the demo client hands it to that feature's own `demo.py`. `bootstrap.py` is the composition root.
 - Prompts are `.md` files with `$placeholders` in each feature's `prompts/` folder, loaded by package path. No prompt text lives in code, and a missing placeholder fails loudly.
 - Every model reply is structured JSON: the Questions, each Interviewer turn, the Safe guard's harmful sentences, the Title Variants and the report.

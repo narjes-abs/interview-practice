@@ -1,5 +1,5 @@
-"""Slow backend work (starting an Interview, writing a report) runs in a background thread,
-so leaving the page doesn't cancel it.
+"""Slow backend work (starting an Interview, judging an Answer, an evaluation) runs in a
+background thread, so leaving the page doesn't cancel it.
 
 Streamlit stops a page's script when the Candidate navigates away; work running in that
 script would be cut off halfway. The thread must never call `st.*`.
@@ -20,6 +20,7 @@ class BackgroundJob:
     result: Any = None
     error: Exception | None = None
     finished: bool = False
+    context: Any = None  # what the page needs to show next to the job, e.g. the Answer sent
 
     @property
     def running(self) -> bool:
@@ -41,3 +42,28 @@ class BackgroundJob:
             self.error = error
         finally:
             self.finished = True
+
+
+class Jobs:
+    """The jobs of one kind of work, by key: one per Interview for Answers, one per step for
+    evaluations, a single one (key None) for starting an Interview."""
+
+    def __init__(self) -> None:
+        self._jobs: dict[object, BackgroundJob] = {}
+
+    def get(self, key: object = None) -> BackgroundJob | None:
+        return self._jobs.get(key)
+
+    def launch(self, work: Callable[..., Any], key: object = None, *, with_notes: bool = False,
+               context: Any = None) -> BackgroundJob:
+        """Start `work` for this key, unless one is already running for it (then that job is
+        returned); a finished job is replaced."""
+        job = self._jobs.get(key)
+        if job is not None and job.running:
+            return job
+        job = self._jobs[key] = BackgroundJob.launch(work, with_notes=with_notes)
+        job.context = context
+        return job
+
+    def clear(self, key: object = None) -> None:
+        self._jobs.pop(key, None)

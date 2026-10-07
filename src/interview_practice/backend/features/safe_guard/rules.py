@@ -40,7 +40,7 @@ def cut(text: str, harmful: list[str]) -> tuple[str, list[str]]:
     for quote in dict.fromkeys(q.strip() for q in harmful if q.strip()):
         body = r"\s+".join(map(re.escape, quote.split()))
         end = r"(?=\s|$)" if quote[-1] in ".!?" else r"[ \t]*(?=\n|$)"
-        pattern = re.compile(r"(?:^|(?<=[.!?]))[ \t]*" + body + end, re.MULTILINE)
+        pattern = re.compile(r"(?:^|(?<=[.!?" + _CUT + r"]))[ \t]*" + body + end, re.MULTILINE)
         remaining, count = pattern.subn(_CUT, remaining)
         if count:
             removed.append(quote)
