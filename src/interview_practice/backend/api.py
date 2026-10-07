@@ -34,6 +34,7 @@ from interview_practice.backend.features.interview_setup.setup import (
     QuestionDifficulty,
     SeniorityLevel,
 )
+from interview_practice.backend.features.evaluation.comparison import Comparison
 from interview_practice.backend.features.evaluation.question_planning_eval import (
     DEFAULT_JUDGE,
     METRICS,
@@ -63,6 +64,7 @@ __all__ = [
     "START_STEPS",
     "BriefReport",
     "CVReadError",
+    "Comparison",
     "DeveloperSettings",
     "EvaluationRun",
     "EvaluationUnavailable",

@@ -17,6 +17,7 @@ from interview_practice.backend.features.developer_settings.settings import (
     step_reading,
 )
 from interview_practice.backend.features.evaluation import question_planning_eval
+from interview_practice.backend.features.evaluation.comparison import Comparison, compare_runs
 from interview_practice.backend.features.evaluation.question_planning_eval import (
     EvaluationRun,
 )
@@ -260,6 +261,10 @@ class PracticeService:
         if step not in EVALUATED_STEPS or not self._results_dir.exists():
             return []
         return question_planning_eval.load_runs(self._results_dir)
+
+    def evaluation_comparison(self, step: Step) -> list[Comparison]:
+        """Each model and technique tried for the step, best first, over all saved runs."""
+        return compare_runs(self.evaluation_runs(step))
 
     # ---------- history ----------
 
