@@ -5,6 +5,7 @@ guard, Title Variants, Question planning, the Question Bank, the Interviewer and
 the Report Model are all inside.
 """
 
+import logging
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -13,6 +14,7 @@ from pathlib import Path
 from interview_practice.backend.features.developer_settings.settings import (
     DeveloperSettings,
     Step,
+    step_reading,
 )
 from interview_practice.backend.features.evaluation import question_planning_eval
 from interview_practice.backend.features.evaluation.question_planning_eval import (
@@ -66,10 +68,12 @@ from interview_practice.backend.shared.prompting.techniques import (
 )
 
 Progress = Callable[[str], None]
+Note = Callable[[str], None]
+
+log = logging.getLogger(__name__)
 
 # What start_interview reports to `on_progress`, in order.
-START_STEPS = ("Checking your documents", "Understanding the Job Title",
-               "Preparing the Questions")
+START_STEPS = ("Safe guard", "Understanding the Job Title", "Preparing the Questions")
 
 
 class SetupRejected(ValueError):
@@ -184,10 +188,11 @@ class PracticeService:
 
     # ---------- the Interview ----------
 
-    def start_interview(self, setup: InterviewSetup, on_progress: Progress = lambda _: None
-                        ) -> Interview:
-        """Validate, guard, plan the Questions and open the Interview.
+    def start_interview(self, setup: InterviewSetup, on_progress: Progress = lambda _: None,
+                        on_note: Note = lambda _: None) -> Interview:
+        """Validate, run the Safe guard, plan the Questions and open the Interview.
 
+        Harmful sentences in the documents are cut; each cut is reported to `on_note`.
         Raises SetupRejected (with every problem) or QuestionPlanError.
         """
         problems = setup.problems(self._limits)
@@ -196,7 +201,7 @@ class PracticeService:
         calls: list[tuple[str, LLMResponse]] = []
 
         on_progress(START_STEPS[0])
-        self._guard_documents(setup, calls)
+        self._clean_documents(setup, calls, on_note)
 
         on_progress(START_STEPS[1])
         setup.title_variants, response = suggest_title_variants(
@@ -300,28 +305,44 @@ class PracticeService:
         return InterviewEngine(self._llm, self._settings.for_step(Step.INTERVIEWER),
                                self._safe_guard(), self._limits,
                                self._settings.technique_for(Step.INTERVIEWER),
-                               llm_guard=self._settings.use_llm_guard)
+                               llm_guard=self._settings.guards_with_llm(Step.INTERVIEWER))
 
-    def _guard_documents(self, setup: InterviewSetup, calls: list) -> None:
-        documents = [
-            ("Job Title", setup.job_title, self._limits.job_title_chars),
-            ("Job Description", setup.job_description, self._limits.job_description_chars),
-            ("Company Introduction", setup.company_introduction,
-             self._limits.company_introduction_chars),
-            ("CV", setup.cv, self._limits.cv_chars),
-        ]
+    # (label, InterviewSetup attribute, InputLimits attribute)
+    _DOCUMENTS = (("Job Title", "job_title", "job_title_chars"),
+                  ("Job Description", "job_description", "job_description_chars"),
+                  ("Company Introduction", "company_introduction",
+                   "company_introduction_chars"),
+                  ("CV", "cv", "cv_chars"))
+
+    def _clean_documents(self, setup: InterviewSetup, calls: list, on_note: Note) -> None:
+        """Cut harmful sentences from each document (in parallel) and keep the rest."""
         guard = self._safe_guard()
 
-        def check(d):
-            try:
-                return guard.clean(d[1], d[0], d[2], self._settings.use_llm_guard), ""
-            except TextTooLong as error:
-                return None, str(error)
+        def clean(document: tuple[str, str, str]):
+            label, attribute, limit = document
+            return guard.clean(getattr(setup, attribute), label, getattr(self._limits, limit),
+                               use_llm=self._settings.guards_with_llm(step_reading(label)))
 
-        with ThreadPoolExecutor(max_workers=len(documents)) as pool:
-            checks = list(pool.map(check, documents))
-        calls += [("safe_guard", c.response) for c, _ in checks if c and c.response]
-        blocked = [reason or f"{d[0]} looks like it tries to change the app's instructions."
-                   for d, (c, reason) in zip(documents, checks) if reason or c.removed]
-        if blocked:
-            raise SetupRejected(blocked)
+        try:
+            with ThreadPoolExecutor(max_workers=len(self._DOCUMENTS)) as pool:
+                results = list(pool.map(clean, self._DOCUMENTS))
+        except TextTooLong as error:
+            raise SetupRejected([str(error)]) from error
+        problems = []
+        for (label, attribute, _), result in zip(self._DOCUMENTS, results):
+            if result.response:
+                calls.append(("safe_guard", result.response))
+            if not result.removed:
+                continue
+            if not result.text.strip():
+                problems.append(f"Nothing was left in your {label} after Safe guard removed "
+                                "the harmful parts. Please check it.")
+                continue
+            setattr(setup, attribute, result.text)
+            count = len(result.removed)
+            note = (f"Safe guard removed {count} sentence{'' if count == 1 else 's'} "
+                    f"from your {label}.")
+            log.info(note)
+            on_note(note)
+        if problems:
+            raise SetupRejected(problems)

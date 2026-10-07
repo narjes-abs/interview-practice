@@ -24,9 +24,25 @@ class Step(StrEnum):
             Step.REPORT: "Writes the full Interview Report (the Report Model).",
             Step.QUESTIONS: "Plans the Questions and their Anonymised versions for the bank.",
             Step.TITLE_VARIANTS: "Suggests common names for the Job Title.",
-            Step.SAFE_GUARD: "Checks Candidate text for prompt injection or abuse.",
+            Step.SAFE_GUARD: "Checks only the Candidate's own text (documents and Answers) and "
+                             "removes harmful sentences. Its model runs for every step whose "
+                             "LLM safe guard is on.",
         }[self]
 
+
+
+# The Candidate's own text each step reads first; that step's switch decides whether the
+# Safe guard's LLM check runs on it. The free rule checks always run.
+GUARDED_INPUTS: dict[Step, tuple[str, ...]] = {
+    Step.TITLE_VARIANTS: ("Job Title",),
+    Step.QUESTIONS: ("Job Description", "Company Introduction", "CV"),
+    Step.INTERVIEWER: ("Answers",),
+}
+
+
+def step_reading(field_name: str) -> Step:
+    """The step that reads this field of the Candidate's text first."""
+    return next(step for step, fields in GUARDED_INPUTS.items() if field_name in fields)
 
 def _defaults() -> dict[Step, LLMSettings]:
     helper = LLMSettings(GPT_5_NANO, temperature=0.4, max_tokens=4000, reasoning_effort="low")
@@ -50,10 +66,14 @@ def _default_techniques() -> dict[Step, PromptTechnique]:
 class DeveloperSettings:
     steps: dict[Step, LLMSettings] = field(default_factory=_defaults)
     techniques: dict[Step, PromptTechnique] = field(default_factory=_default_techniques)
-    use_llm_guard: bool = True
+    llm_safe_guard: dict[Step, bool] = field(
+        default_factory=lambda: dict.fromkeys(GUARDED_INPUTS, True))
 
     def for_step(self, step: Step) -> LLMSettings:
         return self.steps[step]
 
     def technique_for(self, step: Step) -> PromptTechnique:
         return self.techniques[step]
+
+    def guards_with_llm(self, step: Step) -> bool:
+        return self.llm_safe_guard.get(step, False)

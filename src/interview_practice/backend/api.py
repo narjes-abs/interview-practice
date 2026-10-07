@@ -5,6 +5,7 @@ Everything else in `backend/` is an implementation detail and may change freely.
 
 from interview_practice.backend.bootstrap import build_service
 from interview_practice.backend.features.developer_settings.settings import (
+    GUARDED_INPUTS,
     DeveloperSettings,
     Step,
 )
@@ -55,6 +56,7 @@ from interview_practice.backend.shared.prompting.techniques import PromptTechniq
 __all__ = [
     "DEFAULT_JUDGE",
     "EVALUATED_STEPS",
+    "GUARDED_INPUTS",
     "INDICATORS",
     "METRICS",
     "QUESTION_COUNT_RANGE",
