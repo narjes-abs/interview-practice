@@ -8,11 +8,6 @@ from interview_practice.backend.shared.prompting.techniques import PromptTechniq
 
 JEV_ROUTER = "typesafe/jev-router"
 GPT_5_NANO = "openai/gpt-5-nano"
-GPT_5_MINI = "openai/gpt-5-mini"
-GEMMA_4_31B = "google/gemma-4-31b-it"  # open source
-
-# Shown first in every model picker; the rest of the available models follow.
-SUGGESTED_MODELS = [JEV_ROUTER, GPT_5_NANO, GPT_5_MINI, GEMMA_4_31B]
 
 
 class Step(StrEnum):

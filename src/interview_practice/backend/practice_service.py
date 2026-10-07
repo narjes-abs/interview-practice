@@ -14,6 +14,10 @@ from interview_practice.backend.features.developer_settings.settings import (
     DeveloperSettings,
     Step,
 )
+from interview_practice.backend.features.evaluation import question_planning_eval
+from interview_practice.backend.features.evaluation.question_planning_eval import (
+    EvaluationRun,
+)
 from interview_practice.backend.features.interview.engine import InterviewEngine, TurnOutcome
 from interview_practice.backend.features.interview_history.store import InterviewHistory
 from interview_practice.backend.features.interview.model import Interview, InterviewStatus
@@ -80,6 +84,13 @@ class ReportError(RuntimeError):
     pass
 
 
+class EvaluationUnavailable(RuntimeError):
+    """An evaluation can't run for this step or in this mode; the message says why."""
+
+
+EVALUATED_STEPS = (Step.QUESTIONS,)  # the steps that have a DeepEval evaluation
+
+
 _BACKEND = Path(__file__).resolve().parent
 
 
@@ -109,9 +120,10 @@ def _display_path(folder: PromptFolder, name: str) -> str:
 class PracticeService:
     def __init__(self, llm: LLMClient, settings: DeveloperSettings, bank: QuestionBank,
                  history: InterviewHistory, demo_mode: bool,
-                 limits: InputLimits = InputLimits()):
+                 limits: InputLimits = InputLimits(),
+                 results_dir: Path = question_planning_eval.RESULTS_DIR):
         self._llm, self._settings, self._bank, self._history = llm, settings, bank, history
-        self._limits = limits
+        self._limits, self._results_dir = limits, results_dir
         self.demo_mode = demo_mode
 
     # ---------- configuration ----------
@@ -216,6 +228,33 @@ class PracticeService:
     def abandon(self, interview: Interview) -> None:
         self._engine().abandon(interview)
         self._history.save(interview)
+
+    # ---------- evaluation ----------
+
+    def evaluate(self, step: Step, judge_model: str, techniques: list[PromptTechnique],
+                 on_progress: Progress = lambda _: None) -> EvaluationRun:
+        """Run the step's DeepEval evaluation with real models and save the results.
+        Costs money: every setup is planned with every technique, then judged."""
+        if step not in EVALUATED_STEPS:
+            raise EvaluationUnavailable(f"The {step.value} step has no DeepEval evaluation yet.")
+        if self.demo_mode:
+            raise EvaluationUnavailable("Evaluation needs real models: add an OpenRouter key.")
+        run = question_planning_eval.run_question_planning_eval(
+            self._llm, self._settings.for_step(step), judge_model, techniques, on_progress)
+        question_planning_eval.save_run(run, self._results_dir)
+        return run
+
+    def evaluation_estimate(self, step: Step, judge_model: str, techniques: int
+                            ) -> tuple[int, float | None]:
+        """(cases, estimated USD) for an evaluation run; USD is None if a price varies."""
+        return question_planning_eval.estimate(self._settings.for_step(step).model, judge_model,
+                                               techniques)
+
+    def evaluation_runs(self, step: Step) -> list[EvaluationRun]:
+        """The step's saved evaluation runs, newest first."""
+        if step not in EVALUATED_STEPS or not self._results_dir.exists():
+            return []
+        return question_planning_eval.load_runs(self._results_dir)
 
     # ---------- history ----------
 

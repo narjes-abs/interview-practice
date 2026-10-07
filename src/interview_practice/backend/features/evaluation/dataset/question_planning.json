@@ -1,0 +1,65 @@
+{
+  "_note": "Made-up setups for evaluating Question planning. Fixed examples keep runs comparable (no Question Bank cache).",
+  "setups": [
+    {
+      "name": "iOS · Technical · Mid · Medium",
+      "job_title": "iOS Developer",
+      "role": "Technical interviewer",
+      "seniority": "Mid",
+      "difficulty": "Medium",
+      "question_count": 3,
+      "job_description": "Mid-level iOS Developer for a banking app. Build features in Swift and SwiftUI, work with REST APIs and Core Data, write unit and UI tests, monitor crashes and performance. 3+ years of iOS, async/await and Combine.",
+      "company_introduction": "Acme Pay is a 60-person fintech in Berlin building a banking app for freelancers.",
+      "cv": "Alex Sample. iOS Developer at ShopNow (2022-now): checkout flow in SwiftUI, cut crashes by 40%, offline mode with Core Data. Junior iOS Developer at AppWorks (2020-2022): UIKit fitness app, HealthKit, first UI test suite. Skills: Swift, SwiftUI, UIKit, Combine, XCTest.",
+      "examples": [
+        {"kind": "technical", "text": "How would you find and fix a retain cycle in a view controller?"},
+        {"kind": "technical", "text": "How do you keep a SwiftUI list smooth with thousands of rows?"}
+      ]
+    },
+    {
+      "name": "Backend · HR · Senior · Easy",
+      "job_title": "Backend Engineer",
+      "role": "HR",
+      "seniority": "Senior",
+      "difficulty": "Easy",
+      "question_count": 3,
+      "job_description": "Senior Backend Engineer (Python, PostgreSQL, AWS) for a logistics platform. Lead design of services, mentor two engineers, work with product managers. Hybrid in Hamburg.",
+      "company_introduction": "ShipFast is a logistics scale-up with 300 people. We value ownership, written communication and calm on-call.",
+      "cv": "Sam Example. Senior Backend Engineer at RouteCo (2019-now): led the move to event-driven services, mentored 3 juniors. Backend Engineer at DataHub (2015-2019). Skills: Python, Django, PostgreSQL, Kafka, AWS.",
+      "examples": [
+        {"kind": "behavioural", "text": "Tell me about a time you disagreed with your manager. What happened?"},
+        {"kind": "motivation", "text": "Why do you want to leave your current role?"}
+      ]
+    },
+    {
+      "name": "Data Analyst · Hiring manager · Junior · Hard",
+      "job_title": "Data Analyst",
+      "role": "Hiring manager",
+      "seniority": "Junior",
+      "difficulty": "Hard",
+      "question_count": 3,
+      "job_description": "Junior Data Analyst for an e-commerce team. SQL every day, dashboards in Looker, A/B test analysis with product managers, clear written summaries.",
+      "company_introduction": "Basketly is an online grocery shop in Munich with 120 people.",
+      "cv": "Jordan Test. MSc Statistics (2025). Intern Data Analyst at RetailCo (6 months): weekly sales dashboards, cleaned order data in SQL. Thesis on A/B test power analysis. Skills: SQL, Python (pandas), Tableau.",
+      "examples": [
+        {"kind": "situational", "text": "A dashboard shows sales dropped 30% overnight. What do you check first?"},
+        {"kind": "technical", "text": "How would you explain a p-value to a product manager?"}
+      ]
+    },
+    {
+      "name": "Product Manager · Headhunter · Senior · Medium",
+      "job_title": "Product Manager",
+      "role": "Headhunter",
+      "seniority": "Senior",
+      "difficulty": "Medium",
+      "question_count": 3,
+      "job_description": "Senior Product Manager for a B2B SaaS invoicing product. Own the roadmap, run discovery with customers, work with 8 engineers and a designer, report to the CPO.",
+      "company_introduction": "Billable is a 200-person SaaS company in Amsterdam, profitable, growing 40% a year.",
+      "cv": "Riley Placeholder. Product Manager at PayTool (2020-now): launched recurring invoices used by 10k customers, ran 40 customer interviews a quarter. Associate PM at CRMly (2018-2020). Skills: discovery, roadmapping, SQL, Figma.",
+      "examples": [
+        {"kind": "motivation", "text": "What would make you say yes to a new role right now?"},
+        {"kind": "behavioural", "text": "Tell me about a product decision you made with too little data."}
+      ]
+    }
+  ]
+}

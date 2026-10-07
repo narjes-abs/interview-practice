@@ -1,5 +1,5 @@
 """Developer Settings page: pick a step, then set its model, LLM settings, prompt technique
-and system prompt in one box; plus the LLM security check."""
+and system prompt, and run its evaluation, in one box; plus the LLM security check."""
 
 from collections.abc import Callable
 from dataclasses import replace
@@ -7,7 +7,6 @@ from dataclasses import replace
 import streamlit as st
 
 from interview_practice.backend.api import (
-    SUGGESTED_MODELS,
     ModelInfo,
     PracticeService,
     PromptError,
@@ -17,6 +16,7 @@ from interview_practice.backend.api import (
 )
 from interview_practice.frontend import design_system as ds
 from interview_practice.frontend import state
+from interview_practice.frontend.features.developer_settings import evaluation
 
 _EFFORTS = [None, "low", "medium", "high"]
 
@@ -43,12 +43,12 @@ def _save(save: Callable[[str], None], key: str, where: str) -> None:
 
 
 def _discard(key: str, saved_text: str) -> None:
-    st.session_state[key] = saved_text
+    state.set_kept(key, saved_text)
 
 
 def _reset(service: PracticeService, step: Step, technique: PromptTechnique, key: str) -> None:
     service.reset_prompt(step, technique)
-    st.session_state.pop(key, None)  # reload the default prompt
+    state.forget(key)  # reload the default prompt
     _message(key, "success", "Back to the default prompt.")
 
 
@@ -56,8 +56,9 @@ def _editor(prompt: StepPrompt, key: str, save: Callable[[str], None], where: st
             reset: Callable[[], None] | None = None) -> None:
     """A text box with Save and Discard changes (and Reset to default when given)."""
     st.caption("From " + " + ".join(f"`{path}`" for path in prompt.sources))
-    st.session_state.setdefault(key, prompt.text)
-    text = st.text_area(prompt.label, key=key, height=320, label_visibility="collapsed")
+    # An unsaved draft survives leaving the page.
+    text = st.text_area(prompt.label, height=320, label_visibility="collapsed",
+                        **state.kept(key, prompt.text))
     changed = text != prompt.text
     a, b, c = st.columns(3)
     a.button("Save", type="primary", disabled=not changed, key=f"{key}-save",
@@ -74,7 +75,7 @@ def _settings_fields(step: Step, catalog: dict[str, ModelInfo]) -> None:
     settings = state.developer_settings()
     current = settings.for_step(step)
     model = st.selectbox(
-        "Model", list(dict.fromkeys([current.model, *SUGGESTED_MODELS, *catalog])),
+        "Model", list(dict.fromkeys([current.model, *catalog])),
         key=f"model-{step.name}",
         format_func=lambda m: f"{m}  ·  {catalog[m].price_label}" if m in catalog else m,
     )
@@ -122,7 +123,7 @@ def _friendliness_editor(service: PracticeService) -> None:
     with st.expander("Friendliness styles"):
         prompts = service.friendliness_prompts()
         style = st.selectbox("Style", list(prompts), format_func=lambda f: f.value,
-                             key="friendliness-style")
+                             **state.kept("friendliness-style", next(iter(prompts))))
         _editor(prompts[style], f"friendliness-{style.value}",
                 save=lambda text: service.save_friendliness_prompt(style, text),
                 where="to its file")
@@ -137,6 +138,15 @@ def render() -> None:
     else:
         st.success("Connected to OpenRouter.")
 
+    _safety()
+    _step_box(service)
+
+
+# Each box is a fragment: changing a control reruns only that box, not the whole page.
+
+
+@st.fragment
+def _safety() -> None:
     settings = state.developer_settings()
     with ds.card("general"):
         ds.section_title("Safety")
@@ -144,13 +154,18 @@ def render() -> None:
             "LLM security check", settings.use_llm_guard,
             help="Rule checks always run. This adds a model check of every Candidate text.")
 
+
+@st.fragment
+def _step_box(service: PracticeService) -> None:
     catalog = {m.id: m for m in service.available_models()}
     with ds.card("step-settings"):
         ds.section_title("Step settings", hint="choose a step, then set it")
-        step = st.selectbox("Step", list(Step), format_func=lambda s: s.value, key="dev-step")
+        step = st.selectbox("Step", list(Step), format_func=lambda s: s.value,
+                            **state.kept("dev-step", Step.INTERVIEWER))
         st.caption(step.help)
         left, right = st.columns([5, 7], gap="large")
         with left:
             _settings_fields(step, catalog)
         with right:
             _prompt_editor(service, step)
+        evaluation.render(service, step, catalog)

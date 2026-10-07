@@ -128,7 +128,7 @@ Developer Settings are kept apart from the Candidate's view. One **Step settings
 | Title Variants | `openai/gpt-5-nano` | **(default)** |
 | Security guard | `openai/gpt-5-nano`, temperature 0 | **(default)** |
 
-- The model pickers list the suggested models first (Jev Router, gpt-5-nano, gpt-5-mini, Gemma 4 31B), then the other text models from `docs/available-models.md`, with prices. They are read from the local `backend/shared/llm/models.json`; opening the page downloads nothing.
+- The model pickers offer five models, with prices: Jev Router, GPT-5 Mini, GPT-5 Nano, Claude Haiku 4.5 and Claude Sonnet 5.5 (chosen 2026-10-07 from `docs/available-models.md`). They are read from the local `backend/shared/llm/models.json`; opening the page downloads nothing.
 - **Prompt technique, per step:** zero-shot, few-shot, chain-of-thought, role prompting or self-critique. Defaults: few-shot for Question planning, zero-shot (the plain step prompt) for every other step. One reusable builder (`backend/shared/prompting/techniques.py`) makes every step's system prompt the same way:
   - the step's own `prompts/system.md`, plus
   - the technique **add-on**: a short block shared by all steps (`backend/shared/prompting/prompts/techniques/`), plus
@@ -137,6 +137,13 @@ Developer Settings are kept apart from the Candidate's view. One **Step settings
 - The **LLM security check** can be switched on or off. The rule checks always run.
 - **Editable system prompts.** Picking a **Prompt technique** sets it for the selected step and shows the full system prompt that step sends with it, with the file(s) it comes from. **Save** keeps the text as the step's own version for that technique (other steps and techniques are not affected) and the next request uses it; **Reset to default** deletes the own version; **Discard changes** drops unsaved edits; git keeps the history. Save is refused if the `$placeholders` the code fills in were removed or new ones added. For the Interviewer, a separate **Friendliness styles** section edits the four behaviour files inserted at `$friendliness_rules`. The user/turn templates stay read-only.
 - Jev Router is an auto-router with no fixed price. The app reads the real cost from each response instead.
+
+### 7.1 Evaluation (DeepEval)
+
+- The Step settings box has an **Evaluation** section. Only Question planning has an evaluation so far; for the other steps the section is shown greyed out ("No DeepEval evaluation for this step yet"). It is also off in demo mode, because it needs real models.
+- For Question planning: pick a **judge model** (default Claude Haiku 4.5, a different family from the gpt-5-nano planner) and the **techniques to compare**; the section shows the number of cases, an estimated cost and duration. **Run evaluation** plans the 4 fixed test setups with each technique and has the judge score Relevance, Role & difficulty fit and Question quality (G-Eval); Format is a plain check. A case passes at 0.7.
+- The run happens in the background (switching pages doesn't stop it) and writes progress lines to the server log. Results show as a table (average score and pass rate per technique and metric) with each case and the judge's reasons, and are saved to `evals/results/`. Older runs can be picked from a list.
+- Details: `evals/README.md`.
 
 ## 8. Security and privacy
 
@@ -163,6 +170,7 @@ Known gaps:
 
 ## 10. Architecture
 
+- **Pages resume where you left them:** after visiting another page and coming back, every page shows what you left: typed and chosen values, the selected item, running work with its progress, results and messages. Slow work keeps running while you are away. (How: `.claude/CLAUDE.md`, "Pages resume where the user left them".)
 - Python 3.12, uv, and Streamlit 1.65 (see ADR 0001 for why Streamlit). LLM access through the `openai` SDK pointed at OpenRouter. No LangChain.
 - **Backend and frontend are separate** packages under `src/interview_practice/`. The frontend imports only `backend/api.py`, and the backend never imports Streamlit. `tests/test_architecture.py` enforces both rules.
 - **Feature-first:** each backend feature (`interview_setup`, `security_guard`, `interview`, `interview_report`, `question_bank`, `developer_settings`) keeps its own code, `prompts/`, `tests/` and demo replies together. A folder with more than 2–3 files is split into subfolders (e.g. `interview/interviewer/`, `interview/question_planning/`).
@@ -189,8 +197,8 @@ Known gaps:
 | Medium #7: choice of LLMs | Model per step |
 | Medium #9: developer settings separate from user UX | Developer Settings page |
 | Hard #1: full chatbot | Interview page |
-| Hard #4: open-source LLM | Gemma 4 31B can be selected |
-| Hard #5: LLM-as-a-judge | Not started (section 12) |
+| Hard #4: open-source LLM | Not done: no open-source model is in the chosen list |
+| Hard #5: LLM-as-a-judge | DeepEval G-Eval on Question planning (section 7.1, `evals/`) |
 
 ## 12. Open items
 
@@ -201,7 +209,8 @@ Known gaps:
 | Q26 | Report indicators | 4 indicators **(default)** |
 | Q27 | Report layout | Scores, strengths and study plan **(default)** |
 | | Input size limits | Provisional values in section 3 |
-| | Evaluation plan (DeepEval, LLM-as-a-judge): test cases, metrics, thresholds | Not started |
+| | Evaluation plan (DeepEval, LLM-as-a-judge): test cases, metrics, thresholds | Question planning done (see `evals/README.md`); Report and Interviewer next |
+| | Full technique comparison (all 5 techniques, ~$0.17) and which one wins (`115.md` requirement #4) | Not run; only a Zero-shot test run exists in `evals/results/` |
 | | Project report (test cases, model quality) | Not started |
 | | Hosting | Assumed to be Streamlit Community Cloud (free); not set up |
 | | Real-model checks of Rude and Cooperative behaviour, and of the full report on Jev Router | Covered only by demo-mode tests so far |

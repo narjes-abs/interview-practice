@@ -1,0 +1,150 @@
+{
+ "started_at": "2026-10-06T16:43:42",
+ "planning": {
+  "model": "openai/gpt-5-nano",
+  "temperature": 0.8,
+  "max_tokens": 6000,
+  "top_p": 1.0,
+  "reasoning_effort": "low"
+ },
+ "judge_model": "anthropic/claude-haiku-4.5",
+ "prompts": {
+  "zero_shot": {
+   "own_version": false,
+   "sha256": "42a491806fc282237a5d17e2517e42fc520de85cd63c2a2b6f1ef7c3f1bc7afd"
+  }
+ },
+ "cases": [
+  {
+   "setup": "iOS \u00b7 Technical \u00b7 Mid \u00b7 Medium",
+   "technique": "zero_shot",
+   "questions": [
+    "How would you implement a new SwiftUI screen that fetches data from a REST API using async/await, shows a loading state, handles errors gracefully, and updates the UI accordingly?",
+    "What steps would you take to reduce crashes and improve performance in a mid-sized fintech iOS app, and which specific metrics and tools would you monitor to identify and triage issues?",
+    "Describe your approach to testing a feature that uses local persistence and remote API calls, including how you would structure unit tests and UI tests, and how you would mock dependencies such as REST clients and data stores."
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are highly specific to this job and candidate. Question 1 directly targets SwiftUI, async/await, and REST API handling\u2014core requirements from the job description that align with Alex's ShopNow experience. Question 2 addresses crash reduction and performance monitoring, explicitly referencing Alex's documented achievement of cutting crashes by 40% and the job's requirement to monitor crashes and performance. Question 3 probes testing strategy for local persistence (Core Data) and remote APIs, directly connecting to Alex's Core Data offline mode work and first UI test suite experience. Each question uses the CV to probe either demonstrated skills or areas to deepen expertise. The questions avoid generic phrasing and are contextually grounded in fintech banking app development. Minor: the questions could slightly more explicitly reference the banking/fintech domain specifics, but this is a minor gap given the strong overall alignment."
+    },
+    "role_fit": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "The questions strongly align with all evaluation criteria. As a Technical interviewer, all three questions focus on technical skills rather than behavioral or motivational aspects, which is appropriate for the role. The difficulty is well-calibrated to Medium: they require real hands-on experience (async/await, Core Data, testing strategies) but don't demand architectural trade-offs or system design depth that would be Hard-level. For Mid-level seniority, the questions appropriately assume 3+ years of iOS experience and knowledge of modern Swift patterns, while avoiding junior-level basics or senior-level organizational leadership questions. The questions directly map to the job description requirements (SwiftUI, REST APIs, Core Data, crash reduction, testing) and Alex's demonstrated experience (SwiftUI checkout, crash optimization, Core Data offline mode, test suite creation). The only minor consideration is that the questions could have slightly more emphasis on Combine framework usage, which is listed as a requirement, though async/await is the modern equivalent and appropriately prioritized."
+    },
+    "question_quality": {
+     "score": 0.2,
+     "passed": false,
+     "reason": "The response contains three questions that each ask multiple things, violating the core requirement of step 2. Question 1 asks about implementing a SwiftUI screen AND handling loading states AND error handling AND UI updates (4 things). Question 2 asks about reducing crashes AND improving performance AND monitoring metrics AND identifying issues (4 things). Question 3 asks about testing approach AND structuring unit tests AND structuring UI tests AND mocking dependencies (4 things). While the questions are clear, answerable in ~2 minutes, not duplicative, and properly formatted without numbering or tags (passing steps 3-6), the fundamental failure to ask exactly one thing per question results in a low score."
+    }
+   },
+   "error": ""
+  },
+  {
+   "setup": "Backend \u00b7 HR \u00b7 Senior \u00b7 Easy",
+   "technique": "zero_shot",
+   "questions": [
+    "Tell me about a time you led the design of a backend service and mentored two engineers to deliver a feature on a tight schedule.",
+    "What aspects of our company values\u2014ownership, clear written communication, and staying calm on-call\u2014resonate with you, and how would you demonstrate them in this senior backend role?",
+    "When you faced a situation where product needs conflicted with architectural best practices, how did you decide what to prioritize and how did you communicate that decision to the team and product managers?"
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "All three questions are highly specific to this job and candidate. Question 1 directly targets the job's core requirements (service design leadership, mentoring two engineers) while probing Sam's relevant RouteCo experience (event-driven services, mentored 3 juniors). Question 2 explicitly references the company's stated values (ownership, written communication, calm on-call) and connects them to the senior role. Question 3 addresses a realistic scenario for a senior engineer working with product managers\u2014a key responsibility in the job description\u2014and uses Sam's background to explore decision-making and communication skills. None are generic; each would be inappropriate for other roles. The questions appropriately match the Easy difficulty and HR interviewer role by focusing on behavioral and cultural fit rather than technical depth."
+    },
+    "role_fit": {
+     "score": 0.3,
+     "passed": false,
+     "reason": "The questions are well-aligned with the HR role (behavioural and motivation focus) and appropriately suit the senior seniority level (leadership, mentoring, stakeholder management). However, there is a significant mismatch with the stated Question Difficulty of 'Easy'. All three questions are substantive and require deep experience: they ask about leading service design under pressure, demonstrating company values in complex scenarios, and navigating architectural trade-offs with stakeholders. These are Medium to Hard difficulty questions that demand real experience and nuanced thinking, not approachable Easy questions. The role and seniority alignment is strong, but the difficulty misalignment is a critical flaw that prevents a higher score."
+    },
+    "question_quality": {
+     "score": 0.6,
+     "passed": false,
+     "reason": "The output contains 3 questions that each ask exactly one thing and are clear enough to answer in about two minutes. However, the first question violates the evaluation criteria by combining multiple elements into a single question: it asks about leading service design AND mentoring two engineers AND delivering on a tight schedule. This is effectively three questions bundled together. The questions are not numbered, contain no tags or answers, and avoid duplication. While questions 2 and 3 are well-constructed and appropriately tailored to the senior role and company context, the first question's structural flaw prevents a high score."
+    }
+   },
+   "error": ""
+  },
+  {
+   "setup": "Data Analyst \u00b7 Hiring manager \u00b7 Junior \u00b7 Hard",
+   "technique": "zero_shot",
+   "questions": [
+    "Explain how you would optimize a slow SQL query that feeds daily sales dashboards in a BI environment, including indexing strategy, partitioning, and when to use window functions versus group by.",
+    "Tell me about a time you found a discrepancy between A/B test results and product expectations, how you investigated the issue with data validation and cleaning, and what written summary you produced for stakeholders.",
+    "What motivates you to work as a data analyst in online retail, and how do you prioritize tasks when dashboards and ad-hoc analyses compete for your time?"
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "The response demonstrates strong alignment with the evaluation criteria. Question 1 is highly specific to the job, directly referencing SQL optimization for dashboards in a BI environment (Looker context), and probes technical depth appropriate for a hard difficulty level. Question 2 excellently uses the CV by directly referencing Jordan's thesis on A/B test power analysis and internship experience, while targeting the job's requirement for A/B test analysis and written summaries\u2014it's neither generic nor could apply to most jobs. Question 3 addresses motivation and task prioritization in the specific context of online retail and competing dashboard/analysis demands, grounding it in the job description. All three questions avoid generic interview topics and are tailored to this junior data analyst role at an e-commerce company. The only minor consideration is that Question 3, while contextual, is slightly less technically probing than the other two, but it remains job-specific and appropriate for a hiring manager assessment."
+    },
+    "role_fit": {
+     "score": 0.5,
+     "passed": false,
+     "reason": "The response shows mixed alignment with evaluation criteria. Strengths: The interviewer role (Hiring manager) is correctly matched with a mix of technical skills, behavioral/situational, and motivation questions. The questions appropriately reference the job description (SQL dashboards, A/B testing, written summaries). However, there is a significant mismatch with seniority and difficulty levels. The first question about SQL optimization with indexing strategy, partitioning, and window functions is Hard-level content requiring advanced database knowledge\u2014inappropriate for a Junior candidate whose CV shows only 6 months of internship experience with basic SQL tasks (cleaning order data, weekly dashboards). The second question, while appropriately behavioral and relevant to the role, assumes the candidate has encountered complex data validation scenarios beyond typical junior experience. The third question appropriately addresses motivation and task prioritization for the junior level. Overall, the questions are too technically advanced for a junior seniority level, creating a misalignment between the Hard difficulty setting and what should be calibrated for someone with minimal professional experience."
+    },
+    "question_quality": {
+     "score": 0.2,
+     "passed": false,
+     "reason": "The output contains three questions that each ask multiple things, violating the core requirement of Step 2. Question 1 asks about SQL optimization AND indexing strategy AND partitioning AND window functions versus group by (4 distinct topics). Question 2 asks about finding discrepancies AND investigating with data validation AND cleaning AND producing summaries (4 distinct topics). Question 3 asks about motivation AND task prioritization (2 distinct topics). While the questions are clear, could be answered in ~2 minutes, are not numbered, and contain no tags or answers (passing Steps 3, 5, and partially Step 6), the fundamental failure to ask exactly one thing per question means the output does not meet the evaluation criteria. Step 4 (no duplicate questions) is satisfied."
+    }
+   },
+   "error": ""
+  },
+  {
+   "setup": "Product Manager \u00b7 Headhunter \u00b7 Senior \u00b7 Medium",
+   "technique": "zero_shot",
+   "questions": [
+    "Describe your approach to discovery for a high-priority invoicing feature aimed at reducing late payments, including how you would run customer interviews, define success metrics, and translate findings into a roadmap for a cross-functional team of engineers and a designer.",
+    "Tell me about a time you had to align multiple stakeholders (engineering, design, and sales) around a roadmap change in a SaaS product. What was the situation, how did you handle it, and what was the outcome?",
+    "What about this senior Product Manager role at a fast-growing, profitable SaaS company in Europe appeals to you, and how would your experience with discovery, roadmapping, and user interviews help drive scale here?"
+   ],
+   "scores": {
+    "format": {
+     "score": 1.0,
+     "passed": true,
+     "reason": "3 Questions as requested, valid JSON"
+    },
+    "relevance": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "All three questions are highly specific to this job and candidate. Question 1 directly targets the invoicing domain, discovery methodology, and cross-functional collaboration (8 engineers + designer) explicitly mentioned in the job description, while probing the candidate's ability to execute on core PM responsibilities. Question 2 leverages the CV's experience at PayTool and CRMly to explore stakeholder alignment in a SaaS context, directly relevant to reporting to the CPO and managing a team. Question 3 addresses the company context (profitable, fast-growing, Europe-based) and explicitly references the candidate's CV strengths (discovery, roadmapping, user interviews). The questions avoid generic territory by grounding each in either the job description details or the candidate's specific background. Minor deduction only because Question 3, while contextually appropriate, is slightly more motivational than probing technical capability compared to the other two."
+    },
+    "role_fit": {
+     "score": 0.9,
+     "passed": true,
+     "reason": "The questions strongly align with all evaluation criteria. As a Headhunter, the interviewer appropriately asks behavioral and motivation questions (stakeholder alignment story, motivation for the role) rather than technical deep-dives. The Medium difficulty is well-matched: questions require real experience (discovery methodology, cross-functional alignment, customer interview execution) without demanding architectural trade-offs or organizational strategy beyond scope. For a Senior PM, the questions appropriately assume leadership of discovery processes, cross-functional influence, and roadmap ownership\u2014not junior basics. The first question directly mirrors the job context (invoicing, customer discovery, cross-functional team), the second tests stakeholder management at senior level, and the third assesses motivation fit for the specific role and company. Minor consideration: the questions could slightly probe deeper into scale challenges or strategic thinking typical of senior roles, but overall execution is excellent."
+    },
+    "question_quality": {
+     "score": 0.3,
+     "passed": false,
+     "reason": "The output contains 3 questions that each ask exactly one thing and are clear enough to answer in about two minutes. However, the questions fail the evaluation criteria in multiple ways: (1) Question 1 is overly complex, asking for approach to discovery AND how to run interviews AND define metrics AND translate findings - this violates the 'exactly one thing' requirement; (2) Question 3 combines two distinct asks (appeal of role + how experience helps), which also violates the single-question rule; (3) The questions contain formatting issues - they use bullet points with dashes rather than being presented as clean, unnumbered questions; (4) While not explicitly tagged with answers, the phrasing and structure suggest these are formatted more like prompts than clean interview questions. Only Question 2 cleanly asks one thing (stakeholder alignment story). The content is relevant to the role and candidate background, but the structural and formatting issues prevent strong alignment with the evaluation steps."
+    }
+   },
+   "error": ""
+  }
+ ],
+ "cost_usd": 0.022403,
+ "threshold": 0.7,
+ "step": "Question planning"
+}

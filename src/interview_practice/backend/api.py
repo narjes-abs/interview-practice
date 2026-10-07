@@ -5,7 +5,6 @@ Everything else in `backend/` is an implementation detail and may change freely.
 
 from interview_practice.backend.bootstrap import build_service
 from interview_practice.backend.features.developer_settings.settings import (
-    SUGGESTED_MODELS,
     DeveloperSettings,
     Step,
 )
@@ -34,8 +33,15 @@ from interview_practice.backend.features.interview_setup.setup import (
     QuestionDifficulty,
     SeniorityLevel,
 )
+from interview_practice.backend.features.evaluation.question_planning_eval import (
+    DEFAULT_JUDGE,
+    METRICS,
+    EvaluationRun,
+)
 from interview_practice.backend.practice_service import (
+    EVALUATED_STEPS,
     START_STEPS,
+    EvaluationUnavailable,
     PracticeService,
     ReportError,
     SetupRejected,
@@ -47,13 +53,17 @@ from interview_practice.backend.shared.prompting.library import PromptError
 from interview_practice.backend.shared.prompting.techniques import PromptTechnique
 
 __all__ = [
+    "DEFAULT_JUDGE",
+    "EVALUATED_STEPS",
     "INDICATORS",
+    "METRICS",
     "QUESTION_COUNT_RANGE",
     "START_STEPS",
-    "SUGGESTED_MODELS",
     "BriefReport",
     "CVReadError",
     "DeveloperSettings",
+    "EvaluationRun",
+    "EvaluationUnavailable",
     "Friendliness",
     "InputLimits",
     "Interview",

@@ -14,3 +14,13 @@ When comparing tools, LLMs, frameworks or ways of doing something, always presen
 - ADRs: `docs/adr/`. Spec: `docs/spec.md`. README: `docs/README.md`.
 - Code is feature-first under `src/interview_practice/`: `backend/features/<feature>/` holds that feature's code, `prompts/`, `tests/` and demo replies; `frontend/` holds the Streamlit pages and design system and may import only `interview_practice.backend.api`.
 - When a folder grows past 2–3 files, group them into subfolders by relevance.
+
+## Pages resume where the user left them
+
+Every page, new or changed, must look exactly as the user left it after they visit another page and come back: typed and chosen values, the selected item, running work and its progress, results and messages. Streamlit fights this, so build every page with the patterns already in the code:
+
+- **Values:** give every input widget `**state.kept(key, default)` and no default of its own; set its value from code with `state.set_kept`. Streamlit drops a widget's value the moment the user switches page.
+- **Slow work** (any LLM call): run it in a `BackgroundJob` (`frontend/background_job.py`) kept in `frontend/state.py`, and show progress in an `st.fragment(run_every=...)`. Navigating away stops a page's script mid-call.
+- **Selection:** keep it in the session and mirror it in the address (`st.query_params`, as the Reports page does), so the sidebar link and a browser refresh both keep it.
+- **No reload feel:** wrap each box of controls in `@st.fragment`, so changing one reruns only that box.
+- **Check it** in the browser before calling a page done: change things, start any slow work, switch to another page, come back.

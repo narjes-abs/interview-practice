@@ -1,8 +1,9 @@
 """Streamlit entry point: `uv run streamlit run src/interview_practice/frontend/app.py`.
 
-Keep this thin: theme and navigation only.
+Keep this thin: theme, navigation and log output only.
 """
 
+import logging
 import sys
 from pathlib import Path
 
@@ -21,6 +22,14 @@ from interview_practice.frontend.features.interview_setup import page as setup_p
 
 st.set_page_config(page_title="Interview Practice", page_icon="🎯", layout="wide")
 apply_theme()
+
+# Show the app's own log lines (e.g. evaluation runs) in the server log, once per process.
+_log = logging.getLogger("interview_practice")
+if not _log.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(asctime)s %(name)s: %(message)s"))
+    _log.addHandler(_handler)
+    _log.setLevel(logging.INFO)
 
 
 reports_page = st.Page(reports_page_module.render, title="Reports", icon=":material/assessment:",

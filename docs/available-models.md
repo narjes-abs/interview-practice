@@ -151,4 +151,4 @@ Notes:
 - A `:free` suffix costs nothing, with rate limits.
 - Whisper, the embedding models, rerankers and Gemini TTS did not match by name in the chat-model list. They may use other endpoints, so check them before use.
 - "Jev" matched only `typesafe/jev-router` (an auto-router with no fixed price). Treat it with caution.
-- The app never downloads the model list. Its pickers read `src/interview_practice/backend/shared/llm/models.json`, built from the tier lists above (text chat models only, plus Jev Router) with IDs and prices from the snapshot. When this list changes, update `models.json` too: copy the model's `id` and prices from the snapshot.
+- The app never downloads the model list. Its pickers read `src/interview_practice/backend/shared/llm/models.json`, which holds only the models chosen for the app (2026-10-07): Jev Router, GPT-5 Mini, GPT-5 Nano, Claude Haiku 4.5 and Claude Sonnet 5.5, with IDs and prices from the snapshot. To offer another model, add its `id` and prices from the snapshot to that file.

@@ -5,8 +5,11 @@ from string import Template
 import pytest
 
 from interview_practice.backend.api import (
+    DEFAULT_JUDGE,
+    EVALUATED_STEPS,
     START_STEPS,
     BriefReport,
+    EvaluationUnavailable,
     Friendliness,
     InterviewReport,
     InterviewStatus,
@@ -192,3 +195,15 @@ def test_each_step_uses_its_own_technique(tmp_path):
 def test_saving_keeps_the_placeholders_the_code_fills(service):
     with pytest.raises(PromptError, match=r"\$friendliness_rules"):
         service.save_prompt(Step.INTERVIEWER, PromptTechnique.ZERO_SHOT, "Be an interviewer.")
+
+
+def test_only_question_planning_has_an_evaluation(service):
+    assert EVALUATED_STEPS == (Step.QUESTIONS,)
+    with pytest.raises(EvaluationUnavailable, match="no DeepEval evaluation"):
+        service.evaluate(Step.REPORT, DEFAULT_JUDGE, list(PromptTechnique))
+
+
+def test_demo_mode_cannot_evaluate(service):
+    with pytest.raises(EvaluationUnavailable, match="real models"):
+        service.evaluate(Step.QUESTIONS, DEFAULT_JUDGE, list(PromptTechnique))
+    assert service.evaluation_runs(Step.REPORT) == []

@@ -25,6 +25,7 @@ _STATUS_TONE = {
 }
 _VERDICT_TONE = {"Ready": "success", "Almost": "warning", "Not yet": "danger"}
 _QUERY_KEY = "interview"
+_SELECTED = "reports_selected"  # the chosen Interview, kept when the sidebar link drops the address
 
 
 def _label(interview: Interview) -> str:
@@ -129,10 +130,12 @@ def render() -> None:
         return
 
     by_id = {i.id: i for i in past}
-    wanted = st.query_params.get(_QUERY_KEY)
+    # A link (e.g. "View your report") picks via the address; otherwise the last choice.
+    wanted = st.query_params.get(_QUERY_KEY) or st.session_state.get(_SELECTED)
     selected_id = st.selectbox(
         "Interview", list(by_id), index=list(by_id).index(wanted) if wanted in by_id else 0,
         format_func=lambda i: _label(by_id[i]))
+    st.session_state[_SELECTED] = selected_id
     if st.query_params.get(_QUERY_KEY) != selected_id:
         st.query_params[_QUERY_KEY] = selected_id  # a refresh keeps the selection
 

@@ -4,10 +4,14 @@ from interview_practice.backend.features.developer_settings.settings import Deve
 from interview_practice.backend.shared.llm.model_catalog import load_models
 
 
-def test_models_are_read_from_the_local_file():
-    models = load_models()
-    assert len(models) > 20
-    assert list(models) == sorted(models, key=lambda m: m.id)
+def test_only_the_chosen_models_are_offered_in_their_order():
+    assert [m.id for m in load_models()] == [
+        "typesafe/jev-router",
+        "openai/gpt-5-mini",
+        "openai/gpt-5-nano",
+        "anthropic/claude-haiku-4.5",
+        "anthropic/claude-sonnet-5.5",
+    ]
 
 
 def test_every_default_model_is_in_the_list():

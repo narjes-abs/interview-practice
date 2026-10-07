@@ -1,7 +1,8 @@
-"""The models available to this project, with prices, read from the local `models.json`.
+"""The models this project uses, with prices, read from the local `models.json`.
 
-Nothing is downloaded: the file is built from `docs/available-models.md` (the models our
-API key can use), with IDs and prices from the OpenRouter snapshot in `docs/research/`.
+Nothing is downloaded: the file lists the models chosen from `docs/available-models.md`
+(the models our API key can use), with IDs and prices from the OpenRouter snapshot in
+`docs/research/`.
 """
 
 import json
@@ -30,6 +31,6 @@ class ModelInfo:
 
 @cache
 def load_models(path: Path = SAVED_MODELS) -> tuple[ModelInfo, ...]:
-    """The available models, sorted by id."""
+    """The models this project uses, in the order the pickers show them."""
     data = json.loads(path.read_text(encoding="utf-8"))
-    return tuple(sorted((ModelInfo(**item) for item in data["models"]), key=lambda m: m.id))
+    return tuple(ModelInfo(**item) for item in data["models"])

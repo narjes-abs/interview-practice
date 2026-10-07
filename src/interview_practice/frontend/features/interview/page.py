@@ -22,7 +22,8 @@ def _progress(interview: Interview) -> None:
             ds.stat_tile(value, label, unit)
 
 
-def _transcript(interview: Interview) -> None:
+def _transcript(interview: Interview, pending: str | None) -> None:
+    """The chat; `pending` is an Answer still being judged, shown before it is accepted."""
     with ds.card("chat"):
         for turn in interview.turns:
             is_interviewer = turn.speaker is Speaker.INTERVIEWER
@@ -33,6 +34,19 @@ def _transcript(interview: Interview) -> None:
                 elif turn.is_follow_up and is_interviewer:
                     ds.badge("Follow-up", "neutral")
                 st.markdown(turn.text)
+        if pending is not None:
+            with st.chat_message("user", avatar="🙂"):
+                st.markdown(pending)
+
+
+@st.fragment(run_every=0.5)
+def _thinking(interview_id: str) -> None:
+    """Shown while the Answer is judged in the background; reruns the page when done."""
+    sent = state.answer_job(interview_id)
+    if sent is None or sent[0].finished:
+        st.rerun(scope="app")
+    with st.chat_message("assistant", avatar="🎙️"):
+        ds.steps(["The Interviewer is thinking…"], done=0)  # a spinner that stays visible
 
 
 def _ended(service: PracticeService, interview: Interview, reports_page: StreamlitPage) -> None:
@@ -62,22 +76,31 @@ def render(interview: Interview, reports_page: StreamlitPage) -> None:
     ds.banner(setup.job_title.strip(), f"{setup.role} · {setup.seniority} · {setup.difficulty} · "
                                        f"{setup.friendliness}", badge=interview.status)
     st.write("")
+    # The last Answer runs in the background, so leaving the page doesn't cancel it.
+    sent = state.answer_job(interview.id)
+    job, text, turns_before = sent if sent else (None, "", 0)
+    thinking = job is not None and job.running
     _progress(interview)
-    _transcript(interview)
+    _transcript(interview, text if thinking and len(interview.turns) == turns_before else None)
+    if thinking:
+        _thinking(interview.id)
 
     service = state.service()
-    if interview.is_over:
+    if interview.is_over and not thinking:
         _ended(service, interview, reports_page)
         return
+    if job is not None and job.finished:
+        if job.error is not None:
+            st.error(f"Your Answer could not be judged: {job.error} Please send it again.")
+        elif not job.result.accepted:
+            st.warning(job.result.message)
 
-    answer = st.chat_input("Type your Answer…", max_chars=service.limits.answer_chars)
+    answer = st.chat_input("Type your Answer…", max_chars=service.limits.answer_chars,
+                           disabled=thinking)
     if answer:
-        with st.spinner("The Interviewer is thinking…"):
-            outcome = service.answer(interview, answer)
-        if not outcome.accepted:
-            st.warning(outcome.message)
-        else:
-            st.rerun()
-    if st.button("End Interview now"):
+        state.set_answer_job(interview.id, BackgroundJob.launch(
+            lambda _: service.answer(interview, answer)), answer, len(interview.turns))
+        st.rerun()
+    if st.button("End Interview now", disabled=thinking):
         service.abandon(interview)
         st.rerun()
