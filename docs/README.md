@@ -79,7 +79,7 @@ src/interview_practice/
 │   │   └── prompting/           # prompt loader · techniques (shared add-ons in prompts/) · JSON parsing
 │   ├── features/                # each feature keeps its own prompts/, tests/ and demo.py
 │   │   ├── interview_setup/     # setup rules · CV reader · title_variants/
-│   │   ├── security_guard/      # rules · guard
+│   │   ├── safe_guard/          # rules · guard
 │   │   ├── interview/           # model · rules · engine · interviewer/ · question_planning/
 │   │   ├── interview_report/    # model · generator
 │   │   ├── interview_history/   # store · cache/history.json (git-ignored, never the CV)
@@ -100,6 +100,6 @@ src/interview_practice/
 
 - OpenRouter: `backend/shared/llm/openrouter.py`. Calls ask providers not to store data and return the real cost. They connect over IPv4 only, because a broken IPv6 route made every call wait about 10 s.
 - 5 system-prompt techniques (zero-shot, few-shot, chain-of-thought, role prompting, self-critique), chosen per step in Developer Settings. One builder (`backend/shared/prompting/techniques.py`) joins a step's `system.md` with a shared technique add-on; a step can keep its own whole prompt per technique. Question planning keeps its own version of four techniques, giving 5 different planning prompts.
-- Security guard: `backend/features/security_guard/` runs rule checks plus an optional LLM check on every Candidate text. All prompts also wrap Candidate text in tags as data.
+- Safe guard: `backend/features/safe_guard/` runs rule checks plus an optional LLM check (switched per step) on every Candidate text; it cuts harmful sentences from the setup documents and blocks harmful Answers. All prompts also wrap Candidate text in tags as data.
 - LLM-as-a-judge (DeepEval): `backend/features/evaluation/` scores the Question planning techniques; run it from Developer Settings or the command line, results in `evals/results/` (see `evals/README.md`).
 - Optional tasks covered: all model settings as controls, choice of model per step, Developer Settings kept separate from the Candidate's view, structured JSON output (Interviewer turns, Report, Questions), price display, Job Description input, and a full chatbot.

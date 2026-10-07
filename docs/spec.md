@@ -12,7 +12,7 @@ A single-page Streamlit app where a **Candidate** runs a mock job **Interview** 
 
 - Project type: a learning project (Sprint 1, `115.md`), built to acceptable-product quality.
 - Aim for grading: all required items, plus at least 2 medium and 1 hard optional task.
-- In scope: one Interview flow (setup → interview → report), Interview History with a Reports page, Developer Settings, Question Bank, security guard, cost display.
+- In scope: one Interview flow (setup → interview → report), Interview History with a Reports page, Developer Settings, Question Bank, Safe guard, cost display.
 - Out of scope for now: user accounts, voice, RAG/vector database, LangChain.
 
 ## 2. Users
@@ -41,7 +41,7 @@ The Candidate fills in the Setup before the Interview starts. It stays fixed for
 Rules:
 - **Title Variants:** a model suggests common market names that *extend* the Candidate's own words ("iOS" → "iOS Engineer", "iOS Developer"). Names that drop or replace the Candidate's words are discarded (the `ios*` rule). Variants are used silently, never shown, and add no seniority words.
 - **Validation:** every problem is shown in plain words before anything is sent to a model.
-- **Security guard:** every document is checked before the Interview starts (section 8).
+- **Safe guard:** every document is checked before the Interview starts, and harmful sentences are cut before any step reads it (section 8).
 - The input limits are provisional guardrails, to be tuned later.
 
 ## 4. The Interview
@@ -126,7 +126,7 @@ Developer Settings are kept apart from the Candidate's view. One **Step settings
 | Report (the Report Model) | `typesafe/jev-router` | Your choice |
 | Question planning | `openai/gpt-5-nano` (reasoning effort low) | **(default)** Cheap and predictable; this step also does the anonymising |
 | Title Variants | `openai/gpt-5-nano` | **(default)** |
-| Security guard | `openai/gpt-5-nano`, temperature 0 | **(default)** |
+| Safe guard | `openai/gpt-5-nano`, temperature 0 | **(default)** |
 
 - The model pickers offer five models, with prices: Jev Router, GPT-5 Mini, GPT-5 Nano, Claude Haiku 4.5 and Claude Sonnet 5.5 (chosen 2026-10-07 from `docs/available-models.md`). They are read from the local `backend/shared/llm/models.json`; opening the page downloads nothing.
 - **Prompt technique, per step:** zero-shot, few-shot, chain-of-thought, role prompting or self-critique. Defaults: few-shot for Question planning, zero-shot (the plain step prompt) for every other step. One reusable builder (`backend/shared/prompting/techniques.py`) makes every step's system prompt the same way:
@@ -134,7 +134,7 @@ Developer Settings are kept apart from the Candidate's view. One **Step settings
   - the technique **add-on**: a short block shared by all steps (`backend/shared/prompting/prompts/techniques/`), plus
   - for few-shot, the step's own `prompts/examples.md`.
   A step that needs a different prompt for a technique keeps its **own version**: the whole prompt in its `prompts/techniques/<technique>.md`, used for that step and technique only. Question planning keeps its own version of four techniques, so it still has five different system prompts for the assignment's comparison.
-- The **LLM security check** can be switched on or off. The rule checks always run.
+- Each step that reads the Candidate's own text (Title Variants, Question planning, Interviewer) has an **LLM safe guard** switch in Step settings. The rule checks always run.
 - **Editable system prompts.** Picking a **Prompt technique** sets it for the selected step and shows the full system prompt that step sends with it, with the file(s) it comes from. **Save** keeps the text as the step's own version for that technique (other steps and techniques are not affected) and the next request uses it; **Reset to default** deletes the own version; **Discard changes** drops unsaved edits; git keeps the history. Save is refused if the `$placeholders` the code fills in were removed or new ones added. For the Interviewer, a separate **Friendliness styles** section edits the four behaviour files inserted at `$friendliness_rules`. The user/turn templates stay read-only.
 - Jev Router is an auto-router with no fixed price. The app reads the real cost from each response instead.
 
@@ -149,7 +149,7 @@ Developer Settings are kept apart from the Candidate's view. One **Step settings
 
 | Risk | Mitigation |
 |---|---|
-| Prompt injection in the Candidate's documents or Answers | Rule checks (e.g. "ignore previous instructions", "reveal your prompt", role markers); an optional LLM guard; every prompt wraps Candidate text in tags and says to treat it as data; the app enforces the Interview rules itself, not the model |
+| Prompt injection in the Candidate's documents or Answers | Rule checks (e.g. "ignore previous instructions", "reveal your prompt", role markers) and an optional LLM check find harmful sentences; the Safe guard cuts them from the documents and blocks Answers that have any; every prompt wraps Candidate text in tags and says to treat it as data; the app enforces the Interview rules itself, not the model |
 | Oversized input / cost abuse | Character limits per field, a 2 MB upload cap, and a fixed Question Count range |
 | HTML injection in the UI | Every design-system component escapes its text (tested) |
 | CV and Job Description are personal data | Sent to models only for this Interview; the CV is deleted once the full report is produced; every request asks OpenRouter for providers that don't collect data (`data_collection: deny`); a privacy notice on the form |
@@ -159,13 +159,13 @@ Developer Settings are kept apart from the Candidate's view. One **Step settings
 
 Known gaps:
 - Not yet verified whether Jev Router honours `data_collection: deny`.
-- If the LLM guard's reply can't be read, the guard lets the text through (fail-open), relying on the rule check having passed.
+- If the LLM safe guard's reply can't be read, the Safe guard keeps the text (only the rule-check cuts apply) (fail-open), relying on the rule check having passed.
 
 ## 9. Cost and performance
 
 - Every LLM call is recorded per Interview. The Interview page shows a live "Cost so far", and the report shows the total cost and tokens.
-- Measured on 2026-10-05: setup (guard checks, Title Variants and Question planning on gpt-5-nano) plus one Interviewer turn on Jev Router cost **$0.0018** in total (4,475 tokens).
-- The four document guard checks run in parallel.
+- Measured on 2026-10-05: setup (Safe guard checks, Title Variants and Question planning on gpt-5-nano) plus one Interviewer turn on Jev Router cost **$0.0018** in total (4,475 tokens).
+- The four document Safe guard checks run in parallel.
 - **Demo mode:** with no API key, a scripted model answers every step, so the full flow runs for free. The tests use it too.
 
 ## 10. Architecture
@@ -173,11 +173,11 @@ Known gaps:
 - **Pages resume where you left them:** after visiting another page and coming back, every page shows what you left: typed and chosen values, the selected item, running work with its progress, results and messages. Slow work keeps running while you are away. (How: `.claude/CLAUDE.md`, "Pages resume where the user left them".)
 - Python 3.12, uv, and Streamlit 1.65 (see ADR 0001 for why Streamlit). LLM access through the `openai` SDK pointed at OpenRouter. No LangChain.
 - **Backend and frontend are separate** packages under `src/interview_practice/`. The frontend imports only `backend/api.py`, and the backend never imports Streamlit. `tests/test_architecture.py` enforces both rules.
-- **Feature-first:** each backend feature (`interview_setup`, `security_guard`, `interview`, `interview_report`, `question_bank`, `developer_settings`) keeps its own code, `prompts/`, `tests/` and demo replies together. A folder with more than 2–3 files is split into subfolders (e.g. `interview/interviewer/`, `interview/question_planning/`).
-- **PracticeService** (`backend/practice_service.py`) is the deep module. Its whole interface is start, answer, abandon, report, request a full report, read a CV, and list the models. The guard, Title Variants, planning, the bank and the Report Model are all hidden behind it. Frontend pages only read input, call it, and render the result.
+- **Feature-first:** each backend feature (`interview_setup`, `safe_guard`, `interview`, `interview_report`, `question_bank`, `developer_settings`) keeps its own code, `prompts/`, `tests/` and demo replies together. A folder with more than 2–3 files is split into subfolders (e.g. `interview/interviewer/`, `interview/question_planning/`).
+- **PracticeService** (`backend/practice_service.py`) is the deep module. Its whole interface is start, answer, abandon, report, request a full report, read a CV, and list the models. The Safe guard, Title Variants, planning, the bank and the Report Model are all hidden behind it. Frontend pages only read input, call it, and render the result.
 - **The LLM seam** is `backend/shared/llm/client.py` (`LLMClient`), with two implementations: OpenRouter and Demo. Each call names its purpose, so the demo client hands it to that feature's own `demo.py`. `bootstrap.py` is the composition root.
 - Prompts are `.md` files with `$placeholders` in each feature's `prompts/` folder, loaded by package path. No prompt text lives in code, and a missing placeholder fails loudly.
-- Every model reply is structured JSON: the Questions, each Interviewer turn, the guard verdict, the Title Variants and the report.
+- Every model reply is structured JSON: the Questions, each Interviewer turn, the Safe guard's harmful sentences, the Title Variants and the report.
 - `frontend/design_system/` holds the tokens, the theme and the reusable components (see `docs/design-system.md`). It's light only, with violet `#6C5CE7` and Inter.
 - Tests sit next to their feature. The whole flow is tested through PracticeService in demo mode.
 - Root folder: only `docs/`, `evals/`, `src/`, `pyproject.toml` and `uv.lock` are visible.
@@ -186,9 +186,9 @@ Known gaps:
 
 | Requirement | Where |
 |---|---|
-| Call OpenRouter with a model from the allow-list | `backend/shared/llm/openrouter.py`; gpt-5-nano is used for planning, guard and variants, and gpt-5-mini can be selected |
+| Call OpenRouter with a model from the allow-list | `backend/shared/llm/openrouter.py`; gpt-5-nano is used for planning, the Safe guard and variants, and gpt-5-mini can be selected |
 | At least 5 system prompts with different techniques | Question planning: `system.md` + its own add-ons in `question_planning/prompts/techniques/` (5 different prompts); every other step can use the same 5 techniques |
-| At least one security guard | `backend/features/security_guard/` plus the tagged prompts |
+| At least one security guard | `backend/features/safe_guard/` (the Safe guard) plus the tagged prompts |
 | Front-end library | Streamlit |
 | Medium #1: all model settings as controls | Developer Settings |
 | Medium #2: structured JSON output | Every step |

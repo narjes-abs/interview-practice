@@ -11,7 +11,7 @@ Saved 2026-10-05 as a learning note, written about this project's code.
 | Kind | Example | What's in it | Why it's there |
 |---|---|---|---|
 | Public exports | `src/interview_practice/frontend/design_system/__init__.py` | Re-exports `card`, `badge`, `banner` and the rest | Pages write `from interview_practice.frontend import design_system as ds` without knowing which file each component lives in. This is real code: the package's **interface**. The files behind it can be reorganised without breaking any page |
-| One-line description | `backend/features/security_guard/__init__.py` | `"""Security guard: checks Candidate text before it reaches a model."""` | It marks the folder as a real package and acts as the folder's label: editors, `help()` and documentation tools show it |
+| One-line description | `backend/features/safe_guard/__init__.py` | `"""Safe guard: checks the Candidate's own text before it reaches a model."""` | It marks the folder as a real package and acts as the folder's label: editors, `help()` and documentation tools show it |
 | Empty | `backend/features/*/tests/__init__.py` | Nothing | Not needed in this project (see below) |
 
 ## "But Python 3.3+ can import folders without it"
@@ -27,7 +27,7 @@ Namespace packages are meant for one thing: splitting *one* package across sever
 
 ## Why the empty `tests/` ones aren't needed
 
-pytest has to import each test file. In its default mode, two test files with the same name cause a clash. This project has two: `test_rules.py` exists in both `interview/tests/` and `security_guard/tests/`. The classic fix was an `__init__.py` in every test folder.
+pytest has to import each test file. In its default mode, two test files with the same name cause a clash. This project has two: `test_rules.py` exists in both `interview/tests/` and `safe_guard/tests/`. The classic fix was an `__init__.py` in every test folder.
 
 This project uses `--import-mode=importlib` instead (set in `pyproject.toml` under `[tool.pytest.ini_options]`), which imports each test file by its path, so the names never clash. The empty files add nothing.
 

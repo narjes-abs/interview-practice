@@ -93,6 +93,10 @@ _Avoid_: Company info, about us
 The Candidate's own résumé, uploaded as part of the Interview Setup; required for every Interview and kept only until the Interview Report is produced.
 _Avoid_: Resume, profile
 
+**Safe guard**:
+Checks only the Candidate's own text (documents and Answers) for prompt injection or abuse. It cuts harmful sentences from the documents before a step reads them and blocks an Answer that has any.
+_Avoid_: Security guard, filter
+
 ### Question sources
 
 **Question Bank**:
