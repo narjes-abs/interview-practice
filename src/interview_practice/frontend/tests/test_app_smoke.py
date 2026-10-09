@@ -7,7 +7,14 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from interview_practice.backend.api import (
+    DeveloperSettings,
+    DeveloperTools,
+    PromptTechnique,
+    Step,
+)
 from interview_practice.backend.bootstrap import SharedResources
+from interview_practice.backend.features.developer_settings.settings import SettingsFile
 from interview_practice.backend.features.interview_history.store import InterviewHistory
 from interview_practice.backend.features.interview_report.writing.writer import (
     InlineRunner,
@@ -24,10 +31,12 @@ TIMEOUT = 30
 @pytest.fixture(autouse=True)
 def demo_app(monkeypatch, tmp_path):
     """Demo mode whatever keys exist on this machine (env var or secrets file), with the
-    Interview History and Question Bank in a temporary folder and reports written inline."""
+    Interview History, Question Bank and Developer Settings in a temporary folder and reports
+    written inline."""
     monkeypatch.setattr(state, "_api_key", lambda: None)
     shared = SharedResources(ReportWriter(InlineRunner()), InterviewHistory(tmp_path),
-                             QuestionBank(tmp_path))
+                             QuestionBank(tmp_path), SettingsFile(tmp_path),
+                             DeveloperSettings())
     monkeypatch.setattr(state, "_shared", lambda: shared)
 
 
@@ -80,6 +89,53 @@ def test_the_evaluation_chart_draws_for_question_planning():
     assert charts, "the comparison chart is missing"
     spec = charts[0].proto.spec  # the colours come from the design tokens
     assert ds.LIGHT.chart.series[0] in spec and ds.LIGHT.chart.reference_line in spec
+
+
+def test_a_chosen_model_and_technique_survive_a_refresh():
+    at = _render("developer_settings")
+    model = next(box for box in at.selectbox if box.key == "model-INTERVIEWER")
+    other = next(m.id for m in DeveloperTools.available_models() if m.id != model.value)
+    model.set_value(other).run()
+    next(box for box in at.selectbox if box.key == "technique-INTERVIEWER").set_value(
+        PromptTechnique.FEW_SHOT).run()
+    _ok(at)
+    fresh = _render("developer_settings")  # a new session, as after a browser refresh
+    assert next(b for b in fresh.selectbox if b.key == "effort-INTERVIEWER").value == ""  # shown
+    assert next(b for b in fresh.selectbox if b.key == "model-INTERVIEWER").value == other
+    assert next(b for b in fresh.selectbox if b.key == "technique-INTERVIEWER").value == PromptTechnique.FEW_SHOT
+
+
+def test_an_open_tab_does_not_undo_another_tabs_choice(tmp_path):
+    old_tab, new_tab = _render("developer_settings"), _render("developer_settings")
+    next(b for b in new_tab.selectbox if b.key == "technique-INTERVIEWER").set_value(
+        PromptTechnique.SELF_CRITIQUE).run()
+    old_tab.run()  # the other tab reruns with its old picker values
+    _ok(old_tab)
+    assert state.developer_settings().technique_for(Step.INTERVIEWER) is (
+        PromptTechnique.SELF_CRITIQUE)
+    assert next(b for b in old_tab.selectbox if b.key == "technique-INTERVIEWER").value is (
+        PromptTechnique.SELF_CRITIQUE)  # and it shows the new choice
+    assert SettingsFile(tmp_path).load().technique_for(Step.INTERVIEWER) is (
+        PromptTechnique.SELF_CRITIQUE)
+
+
+def test_use_best_sets_the_steps_model_and_technique():
+    at = _render("developer_settings")
+    next(box for box in at.selectbox if box.key == "dev-step").set_value("Question planning").run()
+    button = next((b for b in at.button if b.key == "eval-use-best-QUESTIONS"), None)
+    if button is None:
+        pytest.skip("the saved runs' best is already the default for Question planning")
+    button.click().run()
+    _ok(at)
+    message = next(s.value for s in at.success if "now uses" in s.value)
+    technique = next(b for b in at.selectbox if b.key == "technique-QUESTIONS").value
+    assert technique.label in message  # the picker shows what was applied
+    at.run()  # another rerun keeps it (the picker does not put the old technique back)
+    assert not any(b.key == "eval-use-best-QUESTIONS" for b in at.button)  # now "uses this"
+    fresh = _render("developer_settings")
+    next(box for box in fresh.selectbox if box.key == "dev-step").set_value(
+        "Question planning").run()
+    assert not any(b.key == "eval-use-best-QUESTIONS" for b in fresh.button)  # it was saved
 
 
 def test_the_app_opens_on_the_setup_page():

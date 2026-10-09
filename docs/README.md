@@ -1,107 +1,118 @@
 # Interview Practice
 
-A mock job interview against an AI Interviewer, with an Interview Report at the end. Built with Streamlit and OpenRouter (Sprint 1 project, see `docs/assignment/115.md`). The domain vocabulary is in `CONTEXT.md`.
+A Streamlit app for mock job interviews. Enter the job, your CV and the kind of interviewer you want, answer the Questions in a chat, and get an Interview Report at the end. Past interviews and their reports are kept on the Reports page.
 
-## Prerequisites
-
-You only need two tools. uv installs the right Python version and every package for you.
-
-| Tool | Why | Install |
-|---|---|---|
-| [git](https://git-scm.com/downloads) | Get the code | macOS: `xcode-select --install` · Windows/Linux: from the link |
-| [uv](https://docs.astral.sh/uv/getting-started/installation/) | Python 3.12 and all dependencies | macOS/Linux: `curl -LsSf https://astral.sh/uv/install.sh \| sh` (or `brew install uv`) · Windows: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 \| iex"` |
-| OpenRouter API key (optional) | Real models | [openrouter.ai/keys](https://openrouter.ai/keys). Without one, the app runs in demo mode |
-
-You don't need to install Python yourself: `.python-version` pins **3.12**, and uv downloads it if it's missing.
-
-## Install and run
+The Interviewer runs on **OpenRouter** models with your own API key. Without a key, the app runs in **demo mode** with a scripted model, so the whole flow can be tried for free.
 
 ```bash
-git clone <repo-url>
-cd <repo-folder>
-uv sync --frozen
-uv run streamlit run src/interview_practice/frontend/app.py
+curl -LsSf https://astral.sh/uv/install.sh | sh                 # installs uv (brings Python 3.12)
+export OPENROUTER_API_KEY="sk-or-..."                           # optional: real models instead of demo mode
+uv sync --frozen                                                # installs the dependencies
+uv run streamlit run src/interview_practice/frontend/app.py     # starts the app
 ```
 
-The app opens at http://localhost:8501.
+## Use
 
-`uv sync --frozen` installs the exact package versions recorded in `uv.lock`, so every machine gets the same setup.
+Open http://localhost:8501
 
-### API key
+1. **Interview Setup:** Job Title, Job Description, CV (PDF or pasted text), Seniority Level, Question Difficulty, Question Count, Interviewer Role and Friendliness (Rude, Neutral, Friendly or Cooperative).
+2. **Interview:** answer each Question in the chat. A Cooperative Interviewer gives Hints, Follow-ups and Clarifications; a Rude one can end the Interview after two Poor Answers.
+3. **Reports:** the Interview Report for every ended Interview, newest first.
+4. **Developer Settings** (kept apart from the Candidate's view): the model, LLM settings, prompt technique and prompts for each step, plus the Question planning evaluation.
 
-Without a key, the app runs in **demo mode** with a scripted model, so the whole flow can be tried for free.
+## How it works
 
-To use real models, create `.streamlit/secrets.toml` (it is git-ignored, so never commit it):
+Five steps call a model. The **Safe guard** checks the Candidate's own text before the step that reads it, **DeepEval** scores Question planning, and **Developer Settings** picks the model, settings and prompt technique for every step. Yellow boxes call an LLM.
 
-```toml
-OPENROUTER_API_KEY = "sk-or-..."
+```mermaid
+flowchart LR
+    subgraph Candidate["Candidate input"]
+        T[Job Title]
+        D[Job Description · Company Introduction · CV]
+        A[Answers]
+    end
+
+    subgraph Steps["Model steps"]
+        TV[Job Title Variants]
+        QP[Question planning]
+        IV[Interviewer]
+        RP[Report]
+    end
+
+    SG{{Safe guard<br/>rule checks + optional LLM check}}
+
+    T --> SG --> TV
+    D --> SG --> QP
+    A --> SG --> IV
+    TV --> QP
+    QB[(Question Bank<br/>Anonymised Questions)] -- few-shot examples --> QP
+    QP -- new Questions --> QB
+    QP -- planned Questions --> IV
+    IV -- transcript --> RP
+    RP --> H[(Interview History<br/>Reports page)]
+
+    EV[DeepEval<br/>LLM-as-a-judge] -. scores .-> QP
+    DS[Developer Settings<br/>model · settings · technique · prompts] -. per step .-> Steps
+    DS -. LLM check on/off per step .-> SG
+
+    LG[LLM call]:::llm
+    classDef llm fill:#FFE8B3,stroke:#C98A00,stroke-width:2px,color:#000
+    class TV,QP,IV,RP,SG,EV llm
 ```
 
-You can also set the key as an environment variable instead (`export OPENROUTER_API_KEY=...` on macOS/Linux, `setx OPENROUTER_API_KEY ...` on Windows).
+| Step | Reads | Safe guard | Evaluated |
+|---|---|---|---|
+| Job Title Variants | Job Title | ✓ | |
+| Question planning | Job Description, Company Introduction, CV, Question Bank examples | ✓ | DeepEval |
+| Interviewer | planned Questions, Answers | ✓ | |
+| Report | the transcript | (Answers already checked) | |
+| Safe guard | the Candidate's text | — | |
 
-The Developer Settings page shows "Connected to OpenRouter" or "Demo mode".
+## Limits
 
-## Test
-
-```bash
-uv run pytest
-```
-
-To try the app with real models (about one cent), run one full Interview from the command line; the API key lives in `~/.zshrc`, so use an interactive zsh. The command is at the top of `evals/real_interview_check.py`.
-
-## Versions
-
-| What | Where it is pinned |
-|---|---|
-| Python 3.12 | `.python-version` |
-| Direct dependencies (minimum versions) | `pyproject.toml` |
-| Exact versions of every package | `uv.lock` (commit it whenever dependencies change) |
-| Streamlit theme and server settings | `.streamlit/config.toml` |
-
-To add a package, run `uv add <name>`. That updates both `pyproject.toml` and `uv.lock`.
+- The CV must be a text-based PDF of 2 MB or less. For a scanned PDF, paste the text instead.
+- The CV is never saved; it is kept only until the Interview Report is written.
+- Real models are paid from your OpenRouter account; a 3-Question Interview costs about one cent.
 
 ## Troubleshooting
 
-- **`ModuleNotFoundError: interview_practice` when running tests:** run them with `uv run pytest` from the project root. `pyproject.toml` already puts `src/` on the test path.
-- **Port 8501 already in use:** run `uv run streamlit run src/interview_practice/frontend/app.py --server.port 8502`.
-- **Uploading a CV fails:** the CV must be a text-based PDF of 2 MB or less. For a scanned PDF, paste the text instead.
-
-## Layout
-
-Opening the project shows only `docs/`, `evals/`, `src/`, `pyproject.toml` and `uv.lock`. Everything else is a hidden dotfile or folder (`.streamlit/`, `.claude/`, `.gitignore`, `.python-version`).
-
-```
-src/interview_practice/
-├── backend/                     # rules, LLM steps, storage. Never imports Streamlit
-│   ├── api.py                   # the only module the frontend may import
-│   ├── practice_service.py      # PracticeService: the whole Interview flow behind one interface
-│   ├── bootstrap.py             # builds PracticeService (real models or demo)
-│   ├── shared/
-│   │   ├── llm/                 # LLMClient interface · OpenRouter · demo · model catalog (models.json)
-│   │   └── prompting/           # prompt loader · techniques (shared add-ons in prompts/) · JSON parsing
-│   ├── features/                # each feature keeps its own prompts/, tests/ and demo.py
-│   │   ├── interview_setup/     # setup rules · CV reader · title_variants/
-│   │   ├── safe_guard/          # rules · guard (cleans the whole Interview Setup)
-│   │   ├── interview/           # model (its transitions) · rules · engine · interviewer/ · question_planning/
-│   │   ├── interview_report/    # model · generator · demo · writing/ (background report jobs)
-│   │   ├── interview_history/   # store · cache/history.json (git-ignored, never the CV)
-│   │   ├── evaluation/          # DeepEval for Question planning · dataset/ · prompts/criteria/
-│   │   ├── question_bank/       # store · seed/*.json · cache/ (git-ignored)
-│   │   └── developer_settings/  # steps (each step defined once) · settings · tools (prompts, models, evaluations)
-│   └── tests/                   # whole-flow tests through PracticeService
-├── frontend/                    # Streamlit only
-│   ├── app.py                   # entry point: theme and navigation
-│   ├── state.py                 # session state, the session's PracticeService, background jobs by kind
-│   ├── background/              # job.py runs slow work (start, Answer, evaluation) so page switches don't cancel it · watch.py shows it and reruns the page when done
-│   ├── design_system/           # tokens · theme · components · gallery · tests/
-│   └── features/                # one page.py per feature (interview_report/ is the Reports page)
-└── tests/                       # architecture rules (frontend uses only backend.api)
-```
+- **Developer Settings shows "Demo mode" although you set a key:** set `OPENROUTER_API_KEY` in the same terminal, then start the app again.
+- **Port 8501 already in use:** add `--server.port 8502` to the run command.
 
 ## How it maps to the assignment
 
-- OpenRouter: `backend/shared/llm/openrouter.py`. Calls ask providers not to store data and return the real cost. They connect over IPv4 only, because a broken IPv6 route made every call wait about 10 s.
-- 5 system-prompt techniques (zero-shot, few-shot, chain-of-thought, role prompting, self-critique), chosen per step in Developer Settings. One builder (`backend/shared/prompting/techniques.py`) joins a step's `system.md` with a shared technique add-on; a step can keep its own whole prompt per technique. Question planning keeps its own version of four techniques, giving 5 different planning prompts.
-- Safe guard: `backend/features/safe_guard/` runs rule checks plus an optional LLM check (switched per step) on every Candidate text; it cuts harmful sentences from the setup documents and blocks harmful Answers. All prompts also wrap Candidate text in tags as data.
-- LLM-as-a-judge (DeepEval): `backend/features/evaluation/` scores the Question planning techniques; run it from Developer Settings or the command line, results in `evals/results/` (see `evals/README.md`).
-- Optional tasks covered: all model settings as controls, choice of model per step, Developer Settings kept separate from the Candidate's view, structured JSON output (Interviewer turns, Report, Questions), price display, Job Description input, and a full chatbot.
+The brief is in `docs/assignment/115.md`.
+
+- **OpenRouter:** `backend/shared/llm/openrouter.py`. Calls ask providers not to store data and report the real cost.
+- **5 prompt techniques** (zero-shot, few-shot, chain-of-thought, role prompting, self-critique), chosen per step in Developer Settings.
+- **Safe guard:** rule checks plus an optional LLM check on all Candidate text; harmful sentences are cut from the documents and harmful Answers are blocked.
+- **LLM-as-a-judge (DeepEval):** scores the Question planning techniques, from Developer Settings or the command line (see `evals/README.md`).
+- **Optional tasks:** all model settings as controls, a model choice per step, separate Developer Settings, structured JSON output, price display, Job Description input, and a full chatbot.
+
+## Knowledge graph
+
+The project has a knowledge graph of its code and docs, built with graphify: 1,409 nodes and 3,606 edges, grouped into communities such as the Safe guard, the Question Bank and the prompt techniques. Claude Code uses it to answer questions about the codebase before reading raw files.
+
+```bash
+uv tool install graphifyy                       # installs graphify
+graphify update .                               # builds or refreshes graphify-out/ (no API cost)
+open graphify-out/graph.html                    # the interactive graph in the browser
+graphify query "how does the Safe guard work"   # ask the graph a question
+```
+
+`graphify-out/` is git-ignored, so build it once after getting the project.
+
+## Tech stack
+
+| Part | What is used |
+|---|---|
+| App | Python 3.12, Streamlit |
+| Models | Jev Router, GPT-5 Mini, GPT-5 Nano, Claude Haiku 4.5, Claude Sonnet 5.5 (all via OpenRouter) |
+| CV reading | pypdf |
+| Evaluation | DeepEval (LLM-as-a-judge) |
+| Charts | Altair, pandas |
+| Interview History | one JSON file on disk, never including the CV |
+| Packages | uv, exact versions in `uv.lock` |
+| Tests | pytest |
+
+Domain vocabulary: [CONTEXT.md](CONTEXT.md). Full spec: [spec.md](spec.md).

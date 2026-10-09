@@ -1,6 +1,8 @@
 """Evaluation section of Developer Settings: run DeepEval for the selected step and see the
 results. Steps without an evaluation show the section greyed out."""
 
+from collections.abc import Callable
+
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -27,7 +29,10 @@ from interview_practice.frontend.background import watch
 _LABELS = {t.value: t.label for t in PromptTechnique}
 
 
-def render(tools: DeveloperTools, step: Step, catalog: dict[str, ModelInfo]) -> None:
+Use = Callable[[Step, str, PromptTechnique], None]  # make a step use a model and technique
+
+
+def render(tools: DeveloperTools, step: Step, catalog: dict[str, ModelInfo], use: Use) -> None:
     st.divider()
     ds.section_title("Evaluation", hint="DeepEval · a judge model scores this step")
     if step not in EVALUATED_STEPS:
@@ -71,7 +76,7 @@ def render(tools: DeveloperTools, step: Step, catalog: dict[str, ModelInfo]) -> 
                                 lambda: _progress(step, labels))
         elif job is not None and job.error is not None:
             st.error(f"The evaluation stopped: {job.error}")
-    _results(tools, step)
+    _results(tools, step, use)
 
 
 def _setup_ticks(tools: DeveloperTools, step: Step, disabled: bool) -> list[str]:
@@ -104,7 +109,7 @@ def _progress(step: Step, labels: list[str]) -> None:
                  done=max(len(job.steps) - 1, 0))
 
 
-def _results(tools: DeveloperTools, step: Step) -> None:
+def _results(tools: DeveloperTools, step: Step, use: Use) -> None:
     runs = tools.evaluation_runs(step)
     if not runs:
         if step in EVALUATED_STEPS:
@@ -113,6 +118,7 @@ def _results(tools: DeveloperTools, step: Step) -> None:
     comparison = tools.evaluation_comparison(runs)
     if comparison:
         st.altair_chart(_chart(comparison, runs[0].threshold), use_container_width=True)
+        _use_best(step, comparison, use)
     else:
         st.caption("No run with the current metrics yet. Run the evaluation to fill the chart.")
     st.caption(f"Saved runs ({len(runs)}), newest first")
@@ -128,6 +134,39 @@ _TECHNIQUE_ORDER = [PromptTechnique.ZERO_SHOT, PromptTechnique.FEW_SHOT,
                     PromptTechnique.SELF_CRITIQUE]
 
 
+def _charted(comparison: list[Comparison]) -> list[Comparison]:
+    return [row for row in comparison if row.technique in {t.value for t in _TECHNIQUE_ORDER}]
+
+
+def _use_best(step: Step, comparison: list[Comparison], use: Use) -> None:
+    """The chart's best model and technique, and a button that makes the step use them."""
+    charted = _charted(comparison)
+    if not charted:
+        return
+    best = max(charted, key=lambda row: row.overall)
+    technique = PromptTechnique(best.technique)
+    settings = state.developer_settings()
+    in_use = (settings.for_step(step).model, settings.technique_for(step)) == (best.model,
+                                                                               technique)
+    left, right = st.columns([3, 2], vertical_alignment="center")
+    left.caption(f"Best: {_model_name(best.model)} · {technique.label} · {best.overall:.2f}")
+    if in_use:
+        right.caption(f":material/check: {step.value} uses this")
+    else:
+        right.button(f"Use for {step.value}", icon=":material/check:",
+                     key=f"eval-use-best-{step.name}", use_container_width=True,
+                     on_click=_apply, args=(use, step, best.model, technique))
+    applied = st.session_state.pop(f"eval-applied-{step.name}", None)
+    if applied:
+        st.success(applied)
+
+
+def _apply(use: Use, step: Step, model: str, technique: PromptTechnique) -> None:
+    use(step, model, technique)
+    st.session_state[f"eval-applied-{step.name}"] = (
+        f"{step.value} now uses {_model_name(model)} with {technique.label}.")
+
+
 def _model_name(model: str) -> str:
     return model.split("/")[-1]
 
@@ -141,7 +180,7 @@ def _chart(comparison: list[Comparison], threshold: float) -> alt.LayerChart:
         "G-Eval score": round(row.overall, 3),
         **{METRICS[key]: round(row.scores[key], 2) for key in JUDGED_METRICS if key in row.scores},
         "Pass rate": f"{row.pass_rate:.0%}", "Cases": row.cases,
-    } for row in comparison if _LABELS.get(row.technique, row.technique) in order]
+    } for row in _charted(comparison)]
     data = pd.DataFrame(rows)
     models = sorted(data["Model"].unique())
     colour = alt.Color("Model:N", sort=models, legend=alt.Legend(orient="bottom", title=None),

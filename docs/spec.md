@@ -39,7 +39,7 @@ The Candidate fills in the Setup before the Interview starts. It stays fixed for
 | CV | PDF upload or pasted text | Yes | 2 MB file / 12,000 characters |
 
 Rules:
-- **Title Variants:** a model suggests common market names that *extend* the Candidate's own words ("iOS" → "iOS Engineer", "iOS Developer"). Names that drop or replace the Candidate's words are discarded (the `ios*` rule). Variants are used silently, never shown, and add no seniority words.
+- **Job Title Variants:** a model suggests common market names that *extend* the Candidate's own words ("iOS" → "iOS Engineer", "iOS Developer"). Names that drop or replace the Candidate's words are discarded (the `ios*` rule). Variants are used silently, never shown, and add no seniority words.
 - **Validation:** every problem is shown in plain words before anything is sent to a model.
 - **Safe guard:** every document is checked before the Interview starts, and harmful sentences are cut before any step reads it (section 8).
 - The input limits are provisional guardrails, to be tuned later.
@@ -130,7 +130,7 @@ Developer Settings are kept apart from the Candidate's view. One **Step settings
 | Interviewer (the Interviewer Model) | `typesafe/jev-router` (Jev Router) | Your choice |
 | Report (the Report Model) | `typesafe/jev-router` | Your choice |
 | Question planning | `typesafe/jev-router` (reasoning effort low) | Your choice (changed 2026-10-07 from gpt-5-nano); this step also does the anonymising |
-| Title Variants | `typesafe/jev-router` | Your choice (changed 2026-10-07 from gpt-5-nano) |
+| Job Title Variants | `typesafe/jev-router` | Your choice (changed 2026-10-07 from gpt-5-nano) |
 | Safe guard | `typesafe/jev-router`, temperature 0 | Your choice (changed 2026-10-07 from gpt-5-nano) |
 
 - The model pickers offer five models, with prices: Jev Router, GPT-5 Mini, GPT-5 Nano, Claude Haiku 4.5 and Claude Sonnet 5.5 (chosen 2026-10-07 from `docs/available-models.md`). They are read from the local `backend/shared/llm/models.json`; opening the page downloads nothing.
@@ -139,7 +139,7 @@ Developer Settings are kept apart from the Candidate's view. One **Step settings
   - the technique **add-on**: a short block shared by all steps (`backend/shared/prompting/prompts/techniques/`), plus
   - for few-shot, the step's own `prompts/examples.md`.
   A step that needs a different prompt for a technique keeps its **own version**: the whole prompt in its `prompts/techniques/<technique>.md`, used for that step and technique only. Question planning keeps its own version of four techniques, so it still has five different system prompts for the assignment's comparison.
-- Each step that reads the Candidate's own text (Title Variants, Question planning, Interviewer) has an **LLM safe guard** switch in Step settings. The rule checks always run.
+- Each step that reads the Candidate's own text (Job Title Variants, Question planning, Interviewer) has an **LLM safe guard** switch in Step settings. The rule checks always run.
 - **Editable system prompts.** Picking a **Prompt technique** sets it for the selected step and shows the full system prompt that step sends with it, with the file(s) it comes from. **Save** keeps the text as the step's own version for that technique (other steps and techniques are not affected) and the next request uses it; **Reset to default** deletes the own version; **Discard changes** drops unsaved edits; git keeps the history. Save is refused if the `$placeholders` the code fills in were removed or new ones added. For the Interviewer, a separate **Friendliness styles** section edits the four behaviour files inserted at `$friendliness_rules`. The user/turn templates stay read-only.
 - Jev Router is an auto-router with no fixed price. The app reads the real cost from each response instead.
 
@@ -169,7 +169,7 @@ Known gaps:
 ## 9. Cost and performance
 
 - Every LLM call is recorded per Interview. The Interview page shows a live "Cost so far", and the report shows the total cost and tokens.
-- Measured on 2026-10-05: setup (Safe guard checks, Title Variants and Question planning on gpt-5-nano) plus one Interviewer turn on Jev Router cost **$0.0018** in total (4,475 tokens).
+- Measured on 2026-10-05: setup (Safe guard checks, Job Title Variants and Question planning on gpt-5-nano) plus one Interviewer turn on Jev Router cost **$0.0018** in total (4,475 tokens).
 - The four document Safe guard checks run in parallel.
 - **Demo mode:** with no API key, a scripted model answers every step, so the full flow runs for free. The tests use it too.
 
@@ -179,15 +179,15 @@ Known gaps:
 - Python 3.12, uv, and Streamlit 1.65 (see ADR 0001 for why Streamlit). LLM access through the `openai` SDK pointed at OpenRouter. No LangChain.
 - **Backend and frontend are separate** packages under `src/interview_practice/`. The frontend imports only `backend/api.py`, and the backend never imports Streamlit. `tests/test_architecture.py` enforces both rules.
 - **Feature-first:** each backend feature (`interview_setup`, `safe_guard`, `interview`, `interview_report`, `interview_history`, `question_bank`, `evaluation`, `developer_settings`) keeps its own code, `prompts/`, `tests/` and demo replies together. A folder with more than 2–3 files is split into subfolders (e.g. `interview/interviewer/`, `interview/question_planning/`).
-- **PracticeService** (`backend/practice_service.py`) is the deep module for the Interview flow. Its whole interface is start, answer, abandon, report status, request a full report, read a CV, the Interview History (two reads), and the settings and limits. The Safe guard, Title Variants, planning, the bank and the Report Model are all hidden behind it. Frontend pages only read input, call it, and render the result.
+- **PracticeService** (`backend/practice_service.py`) is the deep module for the Interview flow. Its whole interface is start, answer, abandon, report status, request a full report, read a CV, the Interview History (two reads), and the settings and limits. The Safe guard, Job Title Variants, planning, the bank and the Report Model are all hidden behind it. Frontend pages only read input, call it, and render the result.
 - **DeveloperTools** (`backend/features/developer_settings/tools.py`) is what the Developer Settings page uses besides the settings themselves: list the models, show, save and reset prompts, and run and compare evaluations. It is kept apart so PracticeService stays the Interview flow only.
 - **Each step is defined once** in `backend/features/developer_settings/steps.py`: its name, prompts, demo reply, ledger label (its `purpose`), default model settings and technique, and which of the Candidate's texts it reads. Developer Settings, the demo, the Safe guard switches and the usage ledger all read that table.
 - **The report writer** (`backend/features/interview_report/writing/writer.py`) owns report jobs: one per Interview, on a thread in the app and inline in tests. It works on a copy and gives the Interview its report in one step, then saves it to the Interview History.
 - **The Interview owns its transitions** (`record_answer`, `take`, `advance`, `abandon`); the engine only asks the model and writes what the Interviewer says.
-- **Unreadable model replies** have one policy per step: the Safe guard fails open (the free rules already ran); Title Variants gives no suggestions; Question planning raises `QuestionPlanError`; the Interviewer raises `UnreadableReply` and the Answer is not taken (the Candidate sends it again); the report shows Failed. `backend/tests/test_unreadable_replies.py` holds the table.
+- **Unreadable model replies** have one policy per step: the Safe guard fails open (the free rules already ran); Job Title Variants gives no suggestions; Question planning raises `QuestionPlanError`; the Interviewer raises `UnreadableReply` and the Answer is not taken (the Candidate sends it again); the report shows Failed. `backend/tests/test_unreadable_replies.py` holds the table.
 - **The LLM seam** is `backend/shared/llm/client.py` (`LLMClient`), with two implementations: OpenRouter and Demo. Each call names its purpose, so the demo client hands it to that feature's own `demo.py`. `bootstrap.py` is the composition root.
 - Prompts are `.md` files with `$placeholders` in each feature's `prompts/` folder, loaded by package path. No prompt text lives in code, and a missing placeholder fails loudly.
-- Every model reply is structured JSON: the Questions, each Interviewer turn, the Safe guard's harmful sentences, the Title Variants and the report.
+- Every model reply is structured JSON: the Questions, each Interviewer turn, the Safe guard's harmful sentences, the Job Title Variants and the report.
 - `frontend/design_system/` holds the tokens, the theme and the reusable components (see `docs/design-system.md`). It's light only, with violet `#6C5CE7` and Inter.
 - Tests sit next to their feature. The whole flow is tested through PracticeService in demo mode.
 - Root folder: only `docs/`, `evals/`, `src/`, `pyproject.toml` and `uv.lock` are visible.

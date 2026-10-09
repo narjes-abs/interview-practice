@@ -1,7 +1,7 @@
 """PracticeService: the whole Interview flow behind one small interface.
 
 Callers (the frontend, tests) only start, answer, abandon and ask for reports. The
-guard, Title Variants, Question planning, the Question Bank, the Interviewer and
+guard, Job Title Variants, Question planning, the Question Bank, the Interviewer and
 the Report Model are all inside.
 """
 

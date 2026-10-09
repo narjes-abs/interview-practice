@@ -23,3 +23,6 @@ src/interview_practice/backend/features/interview_history/cache/
 # graphify knowledge graph: local, rebuilt by the git hooks
 graphify-out/
 
+
+# Developer Settings: the model and technique chosen per step, local only
+src/interview_practice/backend/features/developer_settings/cache/

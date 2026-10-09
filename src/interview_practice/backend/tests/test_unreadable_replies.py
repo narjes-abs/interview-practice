@@ -1,12 +1,12 @@
 """What each step does when its model answers with something unreadable. One policy per step:
 
-| Step              | Unreadable reply                                         |
-|-------------------|----------------------------------------------------------|
-| Safe guard        | fails open: the free rule checks already ran             |
-| Title Variants    | no suggestions: they are an extra, not needed to start   |
-| Question planning | QuestionPlanError: the Candidate may try again           |
-| Interviewer       | UnreadableReply: the Answer is not taken, send it again  |
-| Report            | Failed status: the report can be requested again         |
+| Step               | Unreadable reply                                         |
+|--------------------|----------------------------------------------------------|
+| Safe guard         | fails open: the free rule checks already ran             |
+| Job Title Variants | no suggestions: they are an extra, not needed to start   |
+| Question planning  | QuestionPlanError: the Candidate may try again           |
+| Interviewer        | UnreadableReply: the Answer is not taken, send it again  |
+| Report             | Failed status: the report can be requested again         |
 """
 
 import pytest

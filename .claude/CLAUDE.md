@@ -15,7 +15,7 @@ When comparing tools, LLMs, frameworks or ways of doing something, always presen
 - Data files (mock data, models, eval results): listed in `docs/data-files.md`; add a line there for every new JSON file.
 - Code is feature-first under `src/interview_practice/`: `backend/features/<feature>/` holds that feature's code, `prompts/`, `tests/` and demo replies; `frontend/` holds the Streamlit pages and design system and may import only `interview_practice.backend.api`.
 - When a folder grows past 2–3 files, group them into subfolders by relevance.
-- Steps (Safe guard, Title Variants, Question planning, Interviewer, Report): each is defined once in `backend/features/developer_settings/steps.py`; change a step there.
+- Steps (Safe guard, Job Title Variants, Question planning, Interviewer, Report): each is defined once in `backend/features/developer_settings/steps.py`; change a step there.
 
 ## Pages resume where the user left them
 

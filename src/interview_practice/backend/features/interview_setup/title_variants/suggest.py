@@ -1,4 +1,4 @@
-"""Suggest Title Variants: common market names that extend the Candidate's own words."""
+"""Suggest Job Title Variants: common market names that extend the Candidate's own words."""
 
 import re
 

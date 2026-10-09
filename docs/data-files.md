@@ -29,6 +29,7 @@ Add a line here when you add a data file.
 |---|---|---|
 | `evals/results/<date>-<time>-question-planning.json` | One evaluation run each | `save_run()` / `load_runs()` in `evaluation/question_planning_eval.py`; shown on the Developer Settings evaluation page |
 | `src/interview_practice/backend/features/interview_history/cache/history.json` | Saved Interviews (git-ignored, local only, never the CV) | `InterviewHistory` in `interview_history/store.py` |
+| `src/interview_practice/backend/features/developer_settings/cache/settings.json` | The model, LLM settings, prompt technique and LLM safe guard switch chosen per step (git-ignored, local only) | `SettingsFile` in `developer_settings/settings.py`; saved by the Developer Settings page, loaded when a session starts |
 | `src/interview_practice/backend/features/question_bank/cache/generated.json` | Questions generated during Interviews (git-ignored, temporary) | `QuestionBank` in `question_bank/store.py` |
 
 ## Tool settings (not app data)

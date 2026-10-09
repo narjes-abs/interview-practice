@@ -1,4 +1,4 @@
-"""Scripted Title Variants reply for demo mode."""
+"""Scripted Job Title Variants reply for demo mode."""
 
 import json
 import re

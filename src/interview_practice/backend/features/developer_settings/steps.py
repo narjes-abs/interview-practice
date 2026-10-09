@@ -40,7 +40,7 @@ class Step(StrEnum):
     INTERVIEWER = "Interviewer"
     REPORT = "Report"
     QUESTIONS = "Question planning"
-    TITLE_VARIANTS = "Title Variants"
+    TITLE_VARIANTS = "Job Title Variants"
     SAFE_GUARD = "Safe guard"
 
     @property

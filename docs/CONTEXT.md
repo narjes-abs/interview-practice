@@ -61,10 +61,10 @@ The choices and documents the Candidate provides before an Interview starts; fix
 _Avoid_: Config, settings, preferences
 
 **Job Title**:
-The position the Interview is for, written freely by the Candidate (e.g. "iOS"), together with its Title Variants.
+The position the Interview is for, written freely by the Candidate (e.g. "iOS"), together with its Job Title Variants.
 _Avoid_: Field, role, position
 
-**Title Variants**:
+**Job Title Variants**:
 Common market names that extend the Candidate's own Job Title words ("iOS" → "iOS Engineer", "iOS Developer"); used to shape Questions without being shown to the Candidate.
 
 **Seniority Level**:
@@ -133,7 +133,7 @@ _Avoid_: Log, archive, past sessions
 ### Models
 
 **Step**:
-One model call in the app's flow, each with its own model, LLM settings, Prompt Technique and prompts: Safe guard, Title Variants, Question planning, the Interviewer and the Report. Defined once, in the Developer Settings.
+One model call in the app's flow, each with its own model, LLM settings, Prompt Technique and prompts: Safe guard, Job Title Variants, Question planning, the Interviewer and the Report. Defined once, in the Developer Settings.
 _Avoid_: Stage, phase
 
 **Developer Settings**:

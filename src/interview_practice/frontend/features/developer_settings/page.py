@@ -19,7 +19,7 @@ from interview_practice.frontend import design_system as ds
 from interview_practice.frontend import state
 from interview_practice.frontend.features.developer_settings import evaluation
 
-_EFFORTS = [None, "low", "medium", "high"]
+_EFFORTS = ["", "low", "medium", "high"]  # "": the model's default (a picker can't hold None)
 
 
 def _message(key: str, tone: str, text: str) -> None:
@@ -72,32 +72,55 @@ def _editor(prompt: StepPrompt, key: str, save: Callable[[str], None], where: st
     _show_message(key)
 
 
+def _set_llm(step: Step, **change: object) -> None:
+    settings = state.developer_settings()
+    settings.steps[step] = replace(settings.for_step(step), **change)
+
+
+def _set_technique(step: Step, technique: PromptTechnique) -> None:
+    state.developer_settings().techniques[step] = technique
+
+
+def _set_llm_safe_guard(step: Step, on: bool) -> None:
+    state.developer_settings().llm_safe_guard[step] = on
+
+
+def _use(step: Step, model: str, technique: PromptTechnique) -> None:
+    """Make the step use this model and technique (the Evaluation's best); the pickers show
+    them on this rerun."""
+    _set_llm(step, model=model)
+    _set_technique(step, technique)
+    state.save_developer_settings()
+
+
 def _settings_fields(step: Step, catalog: dict[str, ModelInfo]) -> None:
     settings = state.developer_settings()
     current = settings.for_step(step)
-    model = st.selectbox(
-        "Model", list(dict.fromkeys([current.model, *catalog])),
-        key=f"model-{step.name}",
+    st.selectbox(
+        "Model", list(dict.fromkeys([*catalog, current.model])),
         format_func=lambda m: f"{m}  ·  {catalog[m].price_label}" if m in catalog else m,
-    )
-    temperature = st.slider("Temperature", 0.0, 2.0, current.temperature, 0.1,
-                            key=f"temp-{step.name}")
+        **state.setting(f"model-{step.name}", current.model,
+                        lambda model: _set_llm(step, model=model)))
+    st.slider("Temperature", 0.0, 2.0, step=0.1,
+              **state.setting(f"temp-{step.name}", current.temperature,
+                              lambda value: _set_llm(step, temperature=value)))
     c, d = st.columns(2)
-    max_tokens = c.number_input("Max tokens", 100, 32_000, current.max_tokens, 100,
-                                key=f"max-{step.name}")
-    effort = d.selectbox("Reasoning effort", _EFFORTS, _EFFORTS.index(current.reasoning_effort),
-                         format_func=lambda e: e or "model default", key=f"effort-{step.name}")
-    settings.steps[step] = replace(current, model=model, temperature=temperature,
-                                   max_tokens=int(max_tokens), reasoning_effort=effort)
+    c.number_input("Max tokens", 100, 32_000, step=100,
+                   **state.setting(f"max-{step.name}", current.max_tokens,
+                                   lambda value: _set_llm(step, max_tokens=int(value))))
+    d.selectbox("Reasoning effort", _EFFORTS, format_func=lambda e: e or "model default",
+                **state.setting(f"effort-{step.name}", current.reasoning_effort or "",
+                                lambda effort: _set_llm(step, reasoning_effort=effort or None)))
     if step in GUARDED_INPUTS:
         fields = ", ".join(GUARDED_INPUTS[step])
         action = ("asks you to rephrase an Answer that has any" if step is Step.INTERVIEWER
                   else "removes harmful sentences before this step reads it")
-        settings.llm_safe_guard[step] = st.toggle(
+        st.toggle(
             "LLM safe guard",
             help=f"Checks only your own text ({fields}) for prompt injection or abuse and "
                  f"{action}. Free rule checks always run.",
-            **state.kept(f"llm-safe-guard-{step.name}", settings.guards_with_llm(step)))
+            **state.setting(f"llm-safe-guard-{step.name}", settings.guards_with_llm(step),
+                            lambda on: _set_llm_safe_guard(step, on)))
 
 
 def _prompt_editor(tools: DeveloperTools, step: Step) -> None:
@@ -105,10 +128,10 @@ def _prompt_editor(tools: DeveloperTools, step: Step) -> None:
     settings = state.developer_settings()
     techniques = list(PromptTechnique)
     technique = st.selectbox(
-        "Prompt technique", techniques, techniques.index(settings.technique_for(step)),
-        format_func=lambda t: t.label, key=f"technique-{step.name}",
-        help="The technique this step uses. Below is the full system prompt it sends.")
-    settings.techniques[step] = technique
+        "Prompt technique", techniques, format_func=lambda t: t.label,
+        help="The technique this step uses. Below is the full system prompt it sends.",
+        **state.setting(f"technique-{step.name}", settings.technique_for(step),
+                        lambda technique: _set_technique(step, technique)))
     prompt = tools.step_prompt(step, technique)
     # The technique's lines come at the end of the prompt, below the box's first view.
     if prompt.added:
@@ -173,4 +196,4 @@ def _step_box(tools: DeveloperTools) -> None:
         with right, st.expander("System prompt", icon=":material/description:",
                                 **state.kept("dev-prompt-open", False)):
             _prompt_editor(tools, step)
-        evaluation.render(tools, step, catalog)
+        evaluation.render(tools, step, catalog, use=_use)

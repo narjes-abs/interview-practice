@@ -2,7 +2,10 @@
 
 from typing import NamedTuple
 
-from interview_practice.backend.features.developer_settings.settings import DeveloperSettings
+from interview_practice.backend.features.developer_settings.settings import (
+    DeveloperSettings,
+    SettingsFile,
+)
 from interview_practice.backend.features.developer_settings.steps import STEPS
 from interview_practice.backend.features.developer_settings.tools import DeveloperTools
 from interview_practice.backend.features.interview_history.store import InterviewHistory
@@ -21,17 +24,22 @@ DEMO_REPLIES = {definition.purpose: definition.demo_reply for definition in STEP
 
 
 class SharedResources(NamedTuple):
-    """What every session of the app shares: one report writer (its jobs outlive a page), and
-    the Interview History and Question Bank (each file has one lock)."""
+    """What every session of the app shares: one report writer (its jobs outlive a page), the
+    Interview History and Question Bank (each file has one lock), and one Developer Settings
+    with its file, so every browser tab uses and shows the same choices."""
 
     report_writer: ReportWriter
     history: InterviewHistory
     bank: QuestionBank
+    settings_file: SettingsFile
+    settings: DeveloperSettings
 
 
 def create_shared() -> SharedResources:
     """Make the app's shared resources once; reports are written on a thread."""
-    return SharedResources(ReportWriter(ThreadRunner()), InterviewHistory(), QuestionBank())
+    settings_file = SettingsFile()
+    return SharedResources(ReportWriter(ThreadRunner()), InterviewHistory(), QuestionBank(),
+                           settings_file, settings_file.load())
 
 
 def build_service(api_key: str | None, settings: DeveloperSettings,

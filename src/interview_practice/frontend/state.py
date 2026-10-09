@@ -20,7 +20,7 @@ from interview_practice.frontend.background.job import BackgroundJob, Jobs
 
 T = TypeVar("T")
 
-_SETTINGS, _INTERVIEW = "developer_settings", "interview"
+_INTERVIEW = "interview"
 _SERVICE, _TOOLS = "service", "developer_tools"
 _JOBS, _KEPT = "background_jobs", "kept_values"
 
@@ -67,9 +67,29 @@ def _api_key() -> str | None:
 
 
 def developer_settings() -> DeveloperSettings:
-    if _SETTINGS not in st.session_state:
-        st.session_state[_SETTINGS] = DeveloperSettings()
-    return st.session_state[_SETTINGS]
+    """One Developer Settings for the whole app, loaded from its file at start, so every tab
+    and a refresh use the model and technique the developer last chose."""
+    return _shared().settings
+
+
+def save_developer_settings() -> None:
+    """Write the settings to their file; nothing is written when they did not change."""
+    _shared().settings_file.save(developer_settings())
+
+
+def setting(key: str, value: object, apply: Callable[[Any], None]) -> dict:
+    """Widget arguments for a Developer Setting, e.g.
+    `st.toggle("LLM safe guard", **state.setting(key, current, apply))`. The widget always
+    shows `value` from the shared settings (another tab may have changed it), and only a
+    change made here calls `apply(new value)` and saves. Give the widget no default of its
+    own."""
+    st.session_state[key] = value
+    return {"key": key, "on_change": _apply_setting, "args": (key, apply)}
+
+
+def _apply_setting(key: str, apply: Callable[[Any], None]) -> None:
+    apply(st.session_state[key])
+    save_developer_settings()
 
 
 @st.cache_resource
