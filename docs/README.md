@@ -1,5 +1,7 @@
 # Interview Practice
 
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white) ![Streamlit](https://img.shields.io/badge/Streamlit-app-FF4B4B?logo=streamlit&logoColor=white) ![OpenRouter](https://img.shields.io/badge/OpenRouter-LLMs-6566F1) ![DeepEval](https://img.shields.io/badge/DeepEval-LLM--as--a--judge-5B3FD9) ![pytest](https://img.shields.io/badge/pytest-tested-0A9EDC?logo=pytest&logoColor=white) ![uv](https://img.shields.io/badge/uv-packages-DE5FE9?logo=uv&logoColor=white)
+
 A Streamlit app for mock job interviews. Enter the job, your CV and the kind of interviewer you want, answer the Questions in a chat, and get an Interview Report at the end. Past interviews and their reports are kept on the Reports page.
 
 The Interviewer runs on **OpenRouter** models with your own API key. Without a key, the app runs in **demo mode** with a scripted model, so the whole flow can be tried for free.
@@ -78,6 +80,8 @@ flowchart LR
 | Report | the transcript | (Answers already checked) | |
 | Safe guard | the Candidate's text | — | |
 
+Models (all via OpenRouter, `backend/shared/llm/openrouter.py`): Jev Router, GPT-5 Mini, GPT-5 Nano, Claude Haiku 4.5 and Claude Sonnet 5.5. Steps return structured JSON, CVs are read with pypdf, and DeepEval results are charted with Altair. Interview History is one JSON file on disk and never includes the CV.
+
 ## Limits
 
 - The CV must be a text-based PDF of 2 MB or less. For a scanned PDF, paste the text instead.
@@ -88,41 +92,5 @@ flowchart LR
 
 - **Developer Settings shows "Demo mode" although you set a key:** set `OPENROUTER_API_KEY` in the same terminal, then start the app again.
 - **Port 8501 already in use:** add `--server.port 8502` to the run command.
-
-## How it maps to the assignment
-
-The course brief itself is not part of this repository.
-
-- **OpenRouter:** `backend/shared/llm/openrouter.py`. Calls ask providers not to store data and report the real cost.
-- **5 prompt techniques** (zero-shot, few-shot, chain-of-thought, role prompting, self-critique), chosen per step in Developer Settings.
-- **Safe guard:** rule checks plus an optional LLM check on all Candidate text; harmful sentences are cut from the documents and harmful Answers are blocked.
-- **LLM-as-a-judge (DeepEval):** scores the Question planning techniques, from Developer Settings or the command line (see `evals/README.md`).
-- **Optional tasks:** all model settings as controls, a model choice per step, separate Developer Settings, structured JSON output, price display, Job Description input, and a full chatbot.
-
-## Knowledge graph
-
-The project has a knowledge graph of its code and docs, built with graphify: 1,409 nodes and 3,606 edges, grouped into communities such as the Safe guard, the Question Bank and the prompt techniques. Claude Code uses it to answer questions about the codebase before reading raw files.
-
-```bash
-uv tool install graphifyy                       # installs graphify
-graphify update .                               # builds or refreshes graphify-out/ (no API cost)
-open graphify-out/graph.html                    # the interactive graph in the browser
-graphify query "how does the Safe guard work"   # ask the graph a question
-```
-
-`graphify-out/` is git-ignored, so build it once after getting the project.
-
-## Tech stack
-
-| Part | What is used |
-|---|---|
-| App | Python 3.12, Streamlit |
-| Models | Jev Router, GPT-5 Mini, GPT-5 Nano, Claude Haiku 4.5, Claude Sonnet 5.5 (all via OpenRouter) |
-| CV reading | pypdf |
-| Evaluation | DeepEval (LLM-as-a-judge) |
-| Charts | Altair, pandas |
-| Interview History | one JSON file on disk, never including the CV |
-| Packages | uv, exact versions in `uv.lock` |
-| Tests | pytest |
 
 Domain vocabulary: [CONTEXT.md](CONTEXT.md). Full spec: [spec.md](spec.md).
