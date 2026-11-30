@@ -1,9 +1,9 @@
 """Run one real 3-Question Interview with real models, end to end (costs about one cent).
 
-The API key lives in `~/.zshrc`, so a plain shell does not see it; run this through an
-interactive zsh:
+Set the key first, then run it from the repo root:
 
-    zsh -ic 'cd <repo> && PYTHONPATH=src uv run python evals/real_interview_check.py'
+    export OPENROUTER_API_KEY=YOUR_API_KEY
+    PYTHONPATH=src uv run python evals/real_interview_check.py
 
 It starts an Interview, answers the three Questions, waits for the report, and prints what
 happened and what it cost. History and Question Bank go to a temporary folder, so your own
@@ -36,7 +36,7 @@ ANSWERS = [
 def main() -> int:
     key = os.environ.get("OPENROUTER_API_KEY")
     if not key:
-        print("No OPENROUTER_API_KEY in this shell. Run it through `zsh -ic '...'` (see above).")
+        print("No OPENROUTER_API_KEY in this shell. Export it first (see above).")
         return 1
     root = Path(tempfile.mkdtemp())
     service = build_service(key, DeveloperSettings(), bank=QuestionBank(root),
