@@ -4,6 +4,13 @@ A Streamlit app for mock job interviews. Enter the job, your CV and the kind of 
 
 The Interviewer runs on **OpenRouter** models with your own API key. Without a key, the app runs in **demo mode** with a scripted model, so the whole flow can be tried for free.
 
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh                 # installs uv (brings Python 3.12)
+export OPENROUTER_API_KEY="sk-or-..."                           # optional: real models instead of demo mode
+uv sync --frozen                                                # installs the dependencies
+uv run streamlit run src/interview_practice/frontend/app.py     # starts the app
+```
+
 ## Highlights
 
 - **Self-growing few-shot bank (learning loop):** every planned interview writes its anonymised Questions back into the Question Bank, and the next plan draws its few-shot examples from that bank, so the examples get more specific with use.
@@ -13,15 +20,6 @@ The Interviewer runs on **OpenRouter** models with your own API key. Without a k
 - **LLM proposes, rules decide:** the Interviewer model only proposes the next action (follow-up, hint, clarify, end); plain, tested rules decide what happens.
 - **Per-step model control:** each of the 5 LLM steps has its own model, temperature, token limit, reasoning effort and technique, defaulting to an auto-routing model.
 - **Privacy and cost aware:** OpenRouter calls ask providers not to store data and record the real cost of every call; demo mode runs the whole flow without a key.
-
-*Built as the Sprint 1 project of the Turing College AI Engineering course (October 2026).*
-
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh                 # installs uv (brings Python 3.12)
-export OPENROUTER_API_KEY="sk-or-..."                           # optional: real models instead of demo mode
-uv sync --frozen                                                # installs the dependencies
-uv run streamlit run src/interview_practice/frontend/app.py     # starts the app
-```
 
 ## Use
 
