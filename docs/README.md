@@ -77,7 +77,7 @@ flowchart LR
 | Job Title Variants | Job Title | ✓ | |
 | Question planning | Job Description, Company Introduction, CV, Question Bank examples | ✓ | DeepEval |
 | Interviewer | planned Questions, Answers | ✓ | |
-| Report | the transcript | (Answers already checked) | |
+| Report | the transcript | no: Answers were already checked at the Interviewer step | |
 | Safe guard | the Candidate's text | — | |
 
 Models (all via OpenRouter, `backend/shared/llm/openrouter.py`): Jev Router, GPT-5 Mini, GPT-5 Nano, Claude Haiku 4.5 and Claude Sonnet 5.5. Steps return structured JSON, CVs are read with pypdf, and DeepEval results are charted with Altair. Interview History is one JSON file on disk and never includes the CV.

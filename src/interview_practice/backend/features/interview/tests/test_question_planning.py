@@ -29,7 +29,7 @@ def test_zero_shot_is_the_plain_planning_prompt():
 
 
 def test_planning_keeps_its_own_version_of_every_other_technique():
-    """The assignment compares five different system prompts for planning Questions."""
+    """Question planning compares five different system prompts."""
     others = [t for t in PromptTechnique if t is not PromptTechnique.ZERO_SHOT]
     assert all(has_own_version(PROMPTS, t) for t in others)
     assert len({build_system_prompt(PROMPTS, t) for t in PromptTechnique}) == 5

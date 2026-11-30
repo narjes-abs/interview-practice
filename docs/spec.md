@@ -2,7 +2,7 @@
 
 Status: v1 (2026-10-05). Covers everything decided and built so far. Items marked **(default)** were filled in with the recommended option during the build and are still to be confirmed. Open items are listed in section 12.
 
-Related documents: `CONTEXT.md` (glossary: the capitalised terms below are defined there), `docs/adr/` (decisions), `docs/design-system.md` (UI), `docs/history/project-brief-draft.md` (original brief, archived).
+Related documents: `CONTEXT.md` (glossary: the capitalised terms below are defined there), `docs/adr/` (decisions), `docs/design-system.md` (UI).
 
 ---
 
@@ -10,8 +10,7 @@ Related documents: `CONTEXT.md` (glossary: the capitalised terms below are defin
 
 A single-page Streamlit app where a **Candidate** runs a mock job **Interview** against an AI **Interviewer** and receives an **Interview Report** once the Interview has ended.
 
-- Project type: a learning project (Sprint 1, `115.md`), built to acceptable-product quality.
-- Aim for grading: all required items, plus at least 2 medium and 1 hard optional task.
+- Project type: a working product of acceptable quality, small enough to build and test end to end.
 - In scope: one Interview flow (setup → interview → report), Interview History with a Reports page, Developer Settings, Question Bank, Safe guard, cost display.
 - Out of scope for now: user accounts, voice, RAG/vector database, LangChain.
 
@@ -20,7 +19,7 @@ A single-page Streamlit app where a **Candidate** runs a mock job **Interview** 
 | User | Sees | Needs |
 |---|---|---|
 | Candidate | Interview page only | Quick setup, a realistic Interviewer, a useful report; doesn't need to know about LLMs |
-| Developer (you or a reviewer) | Developer Settings and Design system pages | Choose models and settings per step, compare prompt techniques, see costs |
+| Developer | Developer Settings and Design system pages | Choose models and settings per step, compare prompt techniques, see costs |
 
 ## 3. Interview Setup
 
@@ -138,7 +137,7 @@ Developer Settings are kept apart from the Candidate's view. One **Step settings
   - the step's own `prompts/system.md`, plus
   - the technique **add-on**: a short block shared by all steps (`backend/shared/prompting/prompts/techniques/`), plus
   - for few-shot, the step's own `prompts/examples.md`.
-  A step that needs a different prompt for a technique keeps its **own version**: the whole prompt in its `prompts/techniques/<technique>.md`, used for that step and technique only. Question planning keeps its own version of four techniques, so it still has five different system prompts for the assignment's comparison.
+  A step that needs a different prompt for a technique keeps its **own version**: the whole prompt in its `prompts/techniques/<technique>.md`, used for that step and technique only. Question planning keeps its own version of four techniques, so it still has five different system prompts to compare.
 - Each step that reads the Candidate's own text (Job Title Variants, Question planning, Interviewer) has an **LLM safe guard** switch in Step settings. The rule checks always run.
 - **Editable system prompts.** Picking a **Prompt technique** sets it for the selected step and shows the full system prompt that step sends with it, with the file(s) it comes from. **Save** keeps the text as the step's own version for that technique (other steps and techniques are not affected) and the next request uses it; **Reset to default** deletes the own version; **Discard changes** drops unsaved edits; git keeps the history. Save is refused if the `$placeholders` the code fills in were removed or new ones added. For the Interviewer, a separate **Friendliness styles** section edits the four behaviour files inserted at `$friendliness_rules`. The user/turn templates stay read-only.
 - Jev Router is an auto-router with no fixed price. The app reads the real cost from each response instead.
@@ -192,35 +191,17 @@ Known gaps:
 - Tests sit next to their feature. The whole flow is tested through PracticeService in demo mode.
 - Root folder: only `docs/`, `evals/`, `src/`, `pyproject.toml` and `uv.lock` are visible.
 
-## 11. Assignment mapping (`115.md`)
-
-| Requirement | Where |
-|---|---|
-| Call OpenRouter with a model from the allow-list | `backend/shared/llm/openrouter.py`; every step defaults to Jev Router (which models it picked is logged and shown), and gpt-5-nano or gpt-5-mini can be selected |
-| At least 5 system prompts with different techniques | Question planning: `system.md` + its own add-ons in `question_planning/prompts/techniques/` (5 different prompts); every other step can use the same 5 techniques |
-| At least one security guard | `backend/features/safe_guard/` (the Safe guard) plus the tagged prompts |
-| Front-end library | Streamlit |
-| Medium #1: all model settings as controls | Developer Settings |
-| Medium #2: structured JSON output | Every step |
-| Medium #3: price display | Live cost |
-| Medium #6: Job Description input | Interview Setup |
-| Medium #7: choice of LLMs | Model per step |
-| Medium #9: developer settings separate from user UX | Developer Settings page |
-| Hard #1: full chatbot | Interview page |
-| Hard #4: open-source LLM | Not done: no open-source model is in the chosen list |
-| Hard #5: LLM-as-a-judge | DeepEval G-Eval on Question planning (section 7.1, `evals/`) |
-
-## 12. Open items
+## 11. Open items
 
 | # | Item | Current state |
 |---|---|---|
-| Q24 | Safeguards for Jev Router as the default; `115.md` requirement #3 asks for a gpt-5 model | Cost display and `data_collection: deny` are in place. Still open: making gpt-5-mini the fixed model for evaluation runs, and a cost cap per Interview |
+| Q24 | Safeguards for Jev Router as the default | Cost display and `data_collection: deny` are in place. Still open: making gpt-5-mini the fixed model for evaluation runs, and a cost cap per Interview |
 | Q25 | Model for the helper steps | Jev Router **(default since 2026-10-07; was gpt-5-nano)** |
 | Q26 | Report indicators | 4 indicators **(default)** |
 | Q27 | Report layout | Scores, strengths and study plan **(default)** |
 | | Input size limits | Provisional values in section 3 |
 | | Evaluation plan (DeepEval, LLM-as-a-judge): test cases, metrics, thresholds | Question planning done (see `evals/README.md`); Report and Interviewer next |
-| | Full technique comparison (all 5 techniques, ~$0.17) and which one wins (`115.md` requirement #4) | Not done. Three runs exist in `evals/results/` (Chain of thought, Role prompting, Self critique) with different planners and judges; Zero shot and Few shot (the Question planning default) were never judged, and no winner is recorded. The comparison pools runs by planner and technique, not by judge |
+| | Full technique comparison (all 5 techniques, ~$0.17) and which one wins | Not done. Three runs exist in `evals/results/` (Chain of thought, Role prompting, Self critique) with different planners and judges; Zero shot and Few shot (the Question planning default) were never judged, and no winner is recorded. The comparison pools runs by planner and technique, not by judge |
 | | Project report (test cases, model quality) | Not started |
 | | Hosting | Assumed to be Streamlit Community Cloud (free); not set up |
 | | Real-model checks of Rude and Cooperative behaviour, and of the full report on Jev Router | Covered only by demo-mode tests so far |
