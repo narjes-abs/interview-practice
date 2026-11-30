@@ -1,6 +1,6 @@
 # Streamlit for the UI
 
-The original brief ruled out Streamlit and leaned towards a production-style Python framework (NiceGUI or Reflex). We chose Streamlit anyway because the Sprint 1 assignment (`docs/assignment/115.md`) names only Streamlit or Next.js, and a learning project of acceptable-product quality is better served by the stack the reviewer expects. Keep the UI layer thin and the interview, report and model logic in plain Python modules, so the UI could be swapped later without a rewrite.
+The original brief ruled out Streamlit and leaned towards a production-style Python framework (NiceGUI or Reflex). We chose Streamlit anyway because the Sprint 1 assignment  names only Streamlit or Next.js, and a learning project of acceptable-product quality is better served by the stack the reviewer expects. Keep the UI layer thin and the interview, report and model logic in plain Python modules, so the UI could be swapped later without a rewrite.
 
 ## Considered Options
 

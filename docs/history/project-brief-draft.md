@@ -2,7 +2,7 @@
 
 > Archived 2026-10-05: replaced by [`docs/spec.md`](../spec.md). Kept for history; the "Resume here" notes below are out of date.
 
-Source assignment: [`115.md`](../assignment/115.md) (Sprint 1 Interview Practice app). This draft is the user's own extension of it. Nothing here is final until the spec is written.
+Source assignment: the Sprint 1 Interview Practice brief (not part of this repository). This draft is the user's own extension of it. Nothing here is final until the spec is written.
 
 ## A. User-stated working requirements
 

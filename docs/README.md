@@ -4,6 +4,18 @@ A Streamlit app for mock job interviews. Enter the job, your CV and the kind of 
 
 The Interviewer runs on **OpenRouter** models with your own API key. Without a key, the app runs in **demo mode** with a scripted model, so the whole flow can be tried for free.
 
+## Highlights
+
+- **Self-growing few-shot bank (learning loop):** every planned interview writes its anonymised Questions back into the Question Bank, and the next plan draws its few-shot examples from that bank, so the examples get more specific with use.
+- **Eval-driven tuning loop:** DeepEval (LLM-as-a-judge: AnswerRelevancy plus three custom G-Eval metrics, scored by a separate judge model) ranks models and prompt techniques across saved runs; one click applies the winner to that step.
+- **Five prompt techniques per step:** zero-shot, few-shot, chain of thought, role prompting and self-critique (draft, then review against a checklist), composed onto each step's system prompt.
+- **Prompt-injection Safe guard:** free regex rules first, then an optional LLM check; harmful sentences are cut from the CV and job text, harmful Answers are blocked.
+- **LLM proposes, rules decide:** the Interviewer model only proposes the next action (follow-up, hint, clarify, end); plain, tested rules decide what happens.
+- **Per-step model control:** each of the 5 LLM steps has its own model, temperature, token limit, reasoning effort and technique, defaulting to an auto-routing model.
+- **Privacy and cost aware:** OpenRouter calls ask providers not to store data and record the real cost of every call; demo mode runs the whole flow without a key.
+
+*Built as the Sprint 1 project of the Turing College AI Engineering course (October 2026).*
+
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh                 # installs uv (brings Python 3.12)
 export OPENROUTER_API_KEY="sk-or-..."                           # optional: real models instead of demo mode
@@ -81,7 +93,7 @@ flowchart LR
 
 ## How it maps to the assignment
 
-The brief is in `docs/assignment/115.md`.
+The course brief itself is not part of this repository.
 
 - **OpenRouter:** `backend/shared/llm/openrouter.py`. Calls ask providers not to store data and report the real cost.
 - **5 prompt techniques** (zero-shot, few-shot, chain-of-thought, role prompting, self-critique), chosen per step in Developer Settings.

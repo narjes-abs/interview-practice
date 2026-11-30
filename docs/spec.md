@@ -2,7 +2,7 @@
 
 Status: v1 (2026-10-05). Covers everything decided and built so far. Items marked **(default)** were filled in with the recommended option during the build and are still to be confirmed. Open items are listed in section 12.
 
-Related documents: `docs/assignment/115.md` (assignment), `CONTEXT.md` (glossary: the capitalised terms below are defined there), `docs/adr/` (decisions), `docs/design-system.md` (UI), `docs/history/project-brief-draft.md` (original brief, archived).
+Related documents: `CONTEXT.md` (glossary: the capitalised terms below are defined there), `docs/adr/` (decisions), `docs/design-system.md` (UI), `docs/history/project-brief-draft.md` (original brief, archived).
 
 ---
 
